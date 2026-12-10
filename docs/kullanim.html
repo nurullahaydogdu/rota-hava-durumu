@@ -1,0 +1,81 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8">
+<link rel="stylesheet" href="../www/css/fonts.css">
+<style>
+@page{size:A4;margin:16mm 16mm 14mm}
+*{box-sizing:border-box}
+body{font-family:"Hanken Grotesk",sans-serif;color:#1b2430;font-size:11pt;line-height:1.5;margin:0}
+h1{font-size:26pt;margin:0;color:#1652c0;letter-spacing:-.5px}
+.sub{color:#5b6573;margin:2px 0 18px;font-size:12pt}
+h2{font-size:15pt;color:#1652c0;margin:20px 0 8px;border-bottom:2px solid #e3eafb;padding-bottom:4px}
+ol,ul{margin:6px 0;padding-left:20px} li{margin:3px 0}
+.row{display:flex;gap:16px;align-items:flex-start}
+.row img{width:150px;border-radius:12px;border:1px solid #d6dbe3;flex:none}
+.row div{flex:1}
+.box{background:#f3f6fc;border-radius:10px;padding:10px 14px;margin:10px 0}
+table{border-collapse:collapse;width:100%;margin:6px 0}
+td{padding:5px 8px;border-bottom:1px solid #e6e9ee;vertical-align:top}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
+.page{page-break-before:always}
+.small{font-size:9.5pt;color:#5b6573}
+</style></head><body>
+
+<h1>Rota Hava Durumu</h1>
+<p class="sub">Yolculukta, varacağın saatin havası. Kısa kullanım kılavuzu.</p>
+
+<div class="box"><b>Ne işe yarar?</b> Şehir şehir hava durumuna bakmana gerek kalmaz. Haritada tüm Türkiye'nin havasını görürsün. Bir rota girdiğinde de yol boyunca <b>oradan geçeceğin saatteki</b> havayı gösterir.</div>
+
+<h2>1. Keşfet: haritada hava durumu</h2>
+<div class="row"><img src="ekran-kesfet.png"><div>
+<ul>
+<li>Uzaktan bakınca <b>iller</b>, yakınlaştırınca <b>ilçeler</b> görünür. Her bölge risk rengiyle boyanır ve üstünde sıcaklık ile hava simgesi yazar.</li>
+<li>Alttaki <b>gün düğmeleri</b> ve <b>saat çubuğu</b> ile 7 güne kadar ileriye bakabilirsin.</li>
+<li><b>▶</b> düğmesi saatleri sırayla oynatır, böylece havanın nasıl değiştiğini görürsün. <b>Şimdi</b> düğmesi şu ana döner.</li>
+<li>Haritada bir yere dokununca alttaki panelde o yerin saatlik detayı açılır: sıcaklık, yağış, rüzgâr, görüş.</li>
+<li>Sağ alttaki <b>📍</b> düğmesi seni konumuna götürür.</li>
+</ul></div></div>
+
+<h2>2. Rota: yol boyunca hava</h2>
+<div class="row"><img src="ekran-rota.png"><div>
+<ol>
+<li>Üstten <b>Rota</b> sekmesine geç.</li>
+<li><b>Nereden</b> ve <b>Nereye</b> yaz (il veya ilçe adı). İstersen "📍 Konumum"u seç ya da kutunun yanındaki 📍 ile haritadan nokta seç. ⇅ ile yönü çevirebilirsin.</li>
+<li>Kalkış zamanını seç: <b>Şimdi</b>, <b>+1 sa</b>, <b>+3 sa</b>, <b>Yarın 07:00</b> veya <b>Özel…</b></li>
+<li><b>Rotadaki havayı göster</b> düğmesine bas.</li>
+</ol>
+Rota haritada renkli çizilir. Her parçanın rengi, oraya vardığın saatteki risk durumunu gösterir.</div></div>
+
+<div class="row page"><img src="ekran-rota-detay.png"><div>
+<p><b>Sonuç ekranında neler var?</b></p>
+<ul>
+<li><b>Uyarı kartları:</b> kar, buzlanma, sis, fırtına gibi riskler. Kartta hangi ilçeler arasında ve saat kaçta karşına çıkacağı yazar.</li>
+<li><b>Isı şeridi:</b> önümüzdeki saatlerde yola çıksan ne olacağını renklerle gösterir.</li>
+<li><b>En iyi kalkış önerisi:</b> önümüzdeki 48 saatte daha güvenli bir kalkış saati varsa önerir. <b>Uygula</b> ile o saate geçersin.</li>
+<li><b>Zaman çizelgesi:</b> geçeceğin ilçeler, varış saatleri, sıcaklık ve hava. Tablo gibi okunur.</li>
+<li>Son aradığın rotalar kaydedilir; tek dokunuşla tekrar açılır.</li>
+</ul></div></div>
+
+<h2>3. Renkler ne anlatıyor?</h2>
+<table>
+<tr><td style="width:150px"><span class="dot" style="background:#2f9e5f"></span><b>● Uygun</b></td><td>Yol için sorun görünmüyor.</td></tr>
+<tr><td><span class="dot" style="background:#e2b203"></span><b>▲ Dikkat</b></td><td>Hafif yağmur, kırağı, kuvvetli rüzgâr.</td></tr>
+<tr><td><span class="dot" style="background:#ef7d22"></span><b>◆ Riskli</b></td><td>Sis, gök gürültülü fırtına, yoğun yağış, fırtına rüzgârı.</td></tr>
+<tr><td><span class="dot" style="background:#d42f2f"></span><b>✖ Tehlikeli</b></td><td>Kar, buzlanma, çok düşük görüş, çok şiddetli rüzgâr.</td></tr>
+</table>
+<p class="small">Renkleri ayırt etmekte zorlananlar için her seviyenin ayrıca kendi şekli var (● ▲ ◆ ✖).</p>
+
+<h2>4. Ayarlar (⚙)</h2>
+<table>
+<tr><td style="width:150px"><b>Tema</b></td><td>Sistem / Açık / Koyu</td></tr>
+<tr><td><b>Rota nokta aralığı</b></td><td>Rotada kaç km'de bir hava bakılacağı (10 / 20 / 40 km). Küçük değer daha ayrıntılı sonuç verir.</td></tr>
+<tr><td><b>Molalar</b></td><td>Her 2 saatte 15 veya 30 dk mola eklenir, varış saatleri buna göre kayar.</td></tr>
+</table>
+
+<h2>5. Bilmekte fayda var</h2>
+<ul>
+<li>Ücretsizdir, reklam yoktur, hesap açmak gerekmez.</li>
+<li>İnternet gerekir. Son indirilen hava verisi bir süre telefonda saklanır.</li>
+<li>Tahminler bilgi amaçlıdır. Yola çıkmadan önce resmi uyarılara (MGM, KGM) da bakın.</li>
+<li>Telefonun geri tuşu önce açık paneli kapatır, sonra bir önceki ekrana döner.</li>
+</ul>
+<p class="small">Veriler: Open-Meteo (hava), OpenStreetMap / OSRM (rota), OpenFreeMap (harita).</p>
+</body></html>
