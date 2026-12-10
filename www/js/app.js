@@ -1,4 +1,4 @@
-/* Yol Havası — arayüz ve harita (mobil öncelikli) */
+/* Rota Hava Durumu — arayüz ve harita (mobil öncelikli) */
 {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => document.querySelectorAll(s);

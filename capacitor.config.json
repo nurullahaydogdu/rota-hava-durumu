@@ -1,10 +1,10 @@
 {
   "appId": "com.yolhavasi.app",
-  "appName": "Yol Havası",
+  "appName": "Rota Hava Durumu",
   "webDir": "www",
   "server": { "androidScheme": "https", "hostname": "localhost" },
   "android": {
-    "appendUserAgent": "YolHavasi/1.0 (Android; free non-commercial app)",
+    "appendUserAgent": "RotaHavaDurumu/1.0.1 (Android; free non-commercial app)",
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false
   },

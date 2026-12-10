@@ -1,10 +1,10 @@
-# Yol Havası — Android uygulaması (v1.0.0)
+# Rota Hava Durumu — Android uygulaması (v1.0.1)
 
 Türkiye için ücretsiz yol hava durumu uygulaması. Uzaktan 81 il, yaklaştıkça 973 ilçe;
 rotada her nokta oraya **varacağın saatin** havasıyla gösterilir. Reklam yok, hesap yok, sunucu yok.
 
 ## Kurulum
-`YolHavasi-1.0.0.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
+`RotaHavaDurumu-1.0.1.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
 Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
 
 ## Özellikler
