@@ -4,7 +4,7 @@
   "webDir": "www",
   "server": { "androidScheme": "https", "hostname": "localhost" },
   "android": {
-    "appendUserAgent": "RotaHavaDurumu/1.0.1 (Android; free non-commercial app)",
+    "appendUserAgent": "RotaHavaDurumu/1.0.2 (Android; free non-commercial app)",
     "allowMixedContent": false,
     "webContentsDebuggingEnabled": false
   },

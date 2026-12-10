@@ -236,6 +236,7 @@
     pruneBadges(keep);
     $('#tbLabel').textContent = T.full(S.t);
     $('#nowBtn').hidden = S.t === T.floorHour(T.now());
+    renderTimeChip();
     if (S.sel) updateDetail();
   }
   let moveTm;
@@ -264,6 +265,18 @@
   let hourRaf = 0;
   $('#hour').addEventListener('input', (e) => { const h = +e.target.value; cancelAnimationFrame(hourRaf); hourRaf = requestAnimationFrame(() => setT(today0() + Math.floor((S.t - today0()) / 86400) * 86400 + h * 3600)); });
   $('#nowBtn').addEventListener('click', () => setT(T.floorHour(T.now())));
+  /* Haritadaki saat etiketi: seçili saati gösterir, ileri saatteyken vurgulanır; dokununca şimdiye döner */
+  const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.2 3.1.8-1.3-4.5-2.7z"/></svg>';
+  function renderTimeChip() {
+    const el = $('#timeChip'), now = S.t === T.floorHour(T.now());
+    el.hidden = S.mode !== 'explore';
+    const d = Math.floor((T.dayStart(S.t) - today0()) / 86400);
+    const day = d === 0 ? 'Bugün' : d === 1 ? 'Yarın' : T.dayShort(S.t);
+    el.innerHTML = CLOCK + '<span>' + (now ? 'Şimdi · ' + T.hm(S.t) : day + ' ' + T.hm(S.t)) + '</span>';
+    el.classList.toggle('future', !now);
+    el.setAttribute('aria-label', now ? 'Gösterilen saat: şimdi' : `Gösterilen saat: ${day} ${T.hm(S.t)}. Şimdiye dönmek için dokun`);
+  }
+  $('#timeChip').addEventListener('click', () => { if (S.t !== T.floorHour(T.now())) { stopPlay(); setT(T.floorHour(T.now())); } else setSheet('half'); });
   let playTm = null;
   const playIcon = (on) => ($('#play').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>');
   function stopPlay() { if (playTm) { clearTimeout(playTm); playTm = null; playIcon(false); $('#play').setAttribute('aria-label', 'Oynat'); } }
@@ -410,7 +423,7 @@
     S.mode = m; stopPlay(); setPicking(null);
     $$('.seg button').forEach((b) => b.setAttribute('aria-selected', b.dataset.mode === m));
     $('#m-explore').hidden = m !== 'explore'; $('#m-route').hidden = m !== 'route';
-    applyMode(); renderLegend();
+    applyMode(); renderLegend(); renderTimeChip();
     if (m === 'explore') { refreshExplore(); setSheet(S.sel ? 'half' : 'peek'); }
     else { renderRoutePeek(); setSheet(S.route ? 'peek' : 'half'); if (S.route) fitRoute(); }
   }
