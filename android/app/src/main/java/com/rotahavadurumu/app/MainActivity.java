@@ -1,4 +1,4 @@
-package com.yolhavasi.app;
+package com.rotahavadurumu.app;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;

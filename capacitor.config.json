@@ -1,5 +1,5 @@
 {
-  "appId": "com.yolhavasi.app",
+  "appId": "com.rotahavadurumu.app",
   "appName": "Rota Hava Durumu",
   "webDir": "www",
   "server": { "androidScheme": "https", "hostname": "localhost" },

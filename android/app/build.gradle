@@ -12,10 +12,10 @@ def ksFile = rootProject.file('keystore.properties')
 if (ksFile.exists()) { ksFile.withInputStream { ksProps.load(it) } }
 
 android {
-    namespace = "com.yolhavasi.app"
+    namespace = "com.rotahavadurumu.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.yolhavasi.app"
+        applicationId "com.rotahavadurumu.app"
         minSdkVersion rootProject.ext.minSdkVersion
         versionCode 4
         versionName "1.0.3"

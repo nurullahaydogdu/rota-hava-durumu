@@ -35,7 +35,7 @@ npm install
 npx cap sync android
 cd android && ./gradlew assembleRelease   # JDK 21 + Android SDK (platform 37) gerekir
 ```
-**İmza anahtarı:** `android/keystore/yol-havasi-release.jks`, şifreler `android/keystore.properties` içinde.
+**İmza anahtarı:** `android/keystore/rota-hava-durumu-release.jks`, şifreler `android/keystore.properties` içinde.
 Bu iki dosyayı **güvenli bir yerde yedekle**: aynı anahtar olmadan güncelleme yayınlanamaz. Herkese açık bir depoya koyma.
 
 ## Bilinen sınırlar
