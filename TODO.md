@@ -14,16 +14,16 @@
 - [ ] **Dosyasız mod:** Paketi olmayan ülkelerde, haritada görünen yerleşim noktalarından (place katmanı) koordinat ve ad al. Bu noktaların havasını rozetle göster. Yakınlaştırınca kasabalar da gelsin. İstek sayısı sınırlı tutulsun (yakın noktalar birleştirilsin).
 - [ ] **Saat dilimi:** Sabit UTC+3 yerine ülkenin saat dilimini kullan (Open-Meteo `timezone=auto`). Zaman yardımcılarını (util.js `T`) buna göre düzenle.
 - [ ] **Sınır ötesi rotalar:** Rota ülke dışına çıkarsa noktalar o ülkenin paketindeki bölge adıyla gösterilsin; paket yoksa en yakın yerleşim adıyla. Saat yerel saatle verilsin (ör. "14:30 Sofya saati").
-- [ ] **Dil:** Arayüz metinlerini tek dosyada topla. İngilizce ekle, cihaz diline göre seçilsin. *(Karar bekliyor: yurt dışı kullanıcı hedefleniyor mu?)*
-- [ ] **Harita etiketleri:** Seçili dile göre `name:tr` / `name:en` önceliği.
 - [ ] **Test:** Her paketli ülkede Keşfet ve rota; dosyasız modda bir ülke (ör. Almanya); ülke değiştirme; sınır ötesi rota; çevrimdışı açılış; demo veri.
 - [ ] **Sürüm ve kılavuz:** Sürümü yükselt, imzalı APK üret, kullanım kılavuzu PDF'ini güncelle.
 
-### Açık sorular
-- Uygulama sadece kişisel kullanım için mi, yoksa yurt dışından kullanıcılar da hedefleniyor mu? Bu cevap İngilizce arayüz gerekip gerekmediğini belirliyor.
-- Başka paketli ülke eklenecek mi? (ör. Almanya gibi gurbetçi ülkeleri; eklenmezse dosyasız modla çalışır.)
+### Kararlar
+- Uygulama şimdilik **kişisel kullanım** için. Arayüz Türkçe kalacak; İngilizce bu sprintte yok.
+- Paketli ülkeler şimdilik yalnızca **TR, BG, GR, GE**. Diğer ülkeler (ör. Almanya) dosyasız modla çalışacak.
 
 ## Fikir havuzu (planlanmadı)
+- İngilizce arayüz ve dile göre harita etiketleri (`name:tr` / `name:en`); yurt dışı kullanıcı hedeflenirse
+- Başka paketli ülkeler (ör. Almanya)
 - Yağmur radarı katmanı (RainViewer)
 - Open-Meteo erişilemezse MET Norway'e geçiş
 - Varış süresine trafik payı (%10–20)
