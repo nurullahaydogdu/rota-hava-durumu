@@ -1,0 +1,69 @@
+/* Demo modu (?demo): Open-Meteo ve OSRM yanıtlarını gerçek formatta, yapay veriyle üretir.
+   İnternet yokken arayüzü denemek ve otomatik test için. Gerçek kullanımda devreye girmez. */
+(function () {
+  if (!/[?&]demo\b/.test(location.search)) return;
+  const realFetch = window.fetch.bind(window);
+  const json = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const H = 3600;
+
+  function weatherAt(lat, lon, t) {
+    const hod = ((t / H + 3) % 24 + 24) % 24, day = (t - Date.UTC(2026, 0, 1) / 1000) / 86400;
+    const elev = Math.max(0, (lon - 29) * 0.35) + (lat > 39 && lat < 41 ? 1.5 : 0);
+    let temp = 17 - (lat - 36) * 2.0 - elev * 2.4 + 5 * Math.sin(((hod - 9) / 24) * 2 * Math.PI) - 8;
+    // doğuya doğru ilerleyen bir cephe
+    const frontLon = 26 + ((day * 4) % 24), dist = Math.abs(lon - frontLon);
+    const rainy = dist < 2.2 ? (2.2 - dist) / 2.2 : 0;
+    const precip = Math.max(0, rainy * 3.2 * (0.6 + 0.4 * Math.sin(lat * 3 + t / 20000)) - 0.2);
+    const snow = temp < 0.5 && precip > 0 ? precip * 0.7 : 0;
+    const fog = hod >= 4 && hod <= 9 && Math.sin(lat * 7 + lon * 5) > 0.82 && precip === 0;
+    const cloud = rainy > 0.1 ? 3 : Math.sin(lat * 2 + lon + day) > 0.3 ? 2 : Math.sin(lon * 3 + day) > 0.5 ? 1 : 0;
+    const code = fog ? 45 : snow > 0 ? (snow > 1.5 ? 75 : 73) : precip > 2.5 ? 65 : precip > 0.6 ? 63 : precip > 0 ? 61 : cloud;
+    const gust = 18 + rainy * 45 + Math.max(0, Math.sin(lat * 4 + lon * 2 + day * 2)) * 20;
+    return {
+      temperature_2m: +temp.toFixed(1), apparent_temperature: +(temp - gust / 12).toFixed(1), weather_code: code,
+      precipitation_probability: Math.round(Math.min(100, rainy * 120)), precipitation: +precip.toFixed(1), snowfall: +snow.toFixed(2),
+      wind_speed_10m: +(gust * 0.55).toFixed(1), wind_gusts_10m: +gust.toFixed(1), visibility: fog ? 400 : precip > 2 ? 4000 : 24000, dew_point_2m: +(temp - (fog ? 0.5 : 3 + rainy * -2)).toFixed(1),
+    };
+  }
+  function meteo(q) {
+    const _ = 0, la = q.get('latitude').split(',').map(Number), lo = q.get('longitude').split(',').map(Number);
+    const vars = q.get('hourly').split(','), days = +q.get('forecast_days') || 7;
+    const t0 = Math.floor((Date.now() / 1000 + 3 * H) / 86400) * 86400 - 3 * H;
+    const out = la.map((lat, k) => {
+      const time = [], hourly = { time }; vars.forEach((v) => (hourly[v] = []));
+      for (let i = 0; i < days * 24; i++) {
+        const t = t0 + i * H, w = weatherAt(lat, lo[k], t); time.push(t); vars.forEach((v) => hourly[v].push(w[v]));
+      }
+      return { latitude: lat, longitude: lo[k], utc_offset_seconds: 10800, hourly };
+    });
+    return out.length === 1 ? out[0] : out;
+  }
+  function osrm(url) {
+    const m = url.pathname.match(/driving\/([-\d.]+),([-\d.]+);([-\d.]+),([-\d.]+)/);
+    const a = [+m[1], +m[2]], b = [+m[3], +m[4]], N = 240, co = [];
+    for (let i = 0; i <= N; i++) {
+      const f = i / N, bend = Math.sin(f * Math.PI) * 0.6 + Math.sin(f * Math.PI * 5) * 0.08;
+      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
+      co.push([+(a[0] + dx * f - (dy / L) * bend).toFixed(5), +(a[1] + dy * f + (dx / L) * bend).toFixed(5)]);
+    }
+    const dist = [], dur = [];
+    for (let i = 1; i < co.length; i++) {
+      const R = 6371000, r = Math.PI / 180, p = co[i - 1], q = co[i];
+      const h = Math.sin(((q[1] - p[1]) * r) / 2) ** 2 + Math.cos(p[1] * r) * Math.cos(q[1] * r) * Math.sin(((q[0] - p[0]) * r) / 2) ** 2;
+      const d = 2 * R * Math.asin(Math.sqrt(h)) * 1.08; dist.push(d); dur.push(d / (82 / 3.6));
+    }
+    const D = dist.reduce((x, y) => x + y, 0), T = dur.reduce((x, y) => x + y, 0);
+    return { code: 'Ok', routes: [{ distance: D, duration: T, geometry: { type: 'LineString', coordinates: co }, legs: [{ distance: D, duration: T, annotation: { distance: dist, duration: dur } }] }] };
+  }
+  window.fetch = async (input, init) => {
+    const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+    if (url.hostname === 'api.open-meteo.com') {
+      await new Promise((r) => setTimeout(r, 150));
+      const q = init && init.body ? new URLSearchParams(String(init.body)) : url.searchParams;
+      return json(meteo(q));
+    }
+    if (/route\/v1\/driving/.test(url.pathname)) { await new Promise((r) => setTimeout(r, 200)); return json(osrm(url)); }
+    return realFetch(input, init);
+  };
+  console.info('Demo modu: hava ve rota verisi yapay.');
+})();

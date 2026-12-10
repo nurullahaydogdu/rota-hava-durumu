@@ -1,0 +1,49 @@
+# Yol Havası — Android uygulaması (v1.0.0)
+
+Türkiye için ücretsiz yol hava durumu uygulaması. Uzaktan 81 il, yaklaştıkça 973 ilçe;
+rotada her nokta oraya **varacağın saatin** havasıyla gösterilir. Reklam yok, hesap yok, sunucu yok.
+
+## Kurulum
+`YolHavasi-1.0.0.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
+Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
+
+## Özellikler
+- **Keşfet:** tam ekran harita, il → ilçe geçişi, 7 gün × saatlik zaman şeridi, ▶ oynat, gece/gündüz simgeleri,
+  bir yere dokununca alt sayfada anlık değerler, sürüş riski ve 7 günlük grafik.
+- **Rota:** il/ilçe arama (çevrimdışı), 📍 Konumum, haritadan seçme, kalkış (Şimdi / +1 / +3 / Yarın 07:00 / Özel),
+  risk renkli güzergah (kırmızı bölümler kesik çizgi), gruplanmış uyarı kartları, **en iyi kalkış saati** (48 saat) + Uygula,
+  dikey yol çizelgesi, son rotalar.
+- **Ayarlar:** tema (sistem/açık/koyu, harita da koyu olur), nokta aralığı (10/20/40 km), mola (2 saatte 15/30 dk).
+- Android geri tuşu zinciri, kenardan kenara ekran, alt sayfa (sürükle: kısa / yarım / tam), ilk açılış ekranı.
+- Çevrimdışı / servis sınırı: son 24 saatin verisi önbellekten gösterilir.
+
+## Teknik
+| Parça | Seçim |
+|---|---|
+| Kabuk | Capacitor 9.1 (WebView), eklentiler: App, Geolocation, SplashScreen; SystemBars (çekirdek) |
+| Harita | MapLibre GL JS 5 + OpenFreeMap (stil sadeleştirilip uygulamaya gömülü, Türkçe adlar) |
+| Hava | Open-Meteo `best_match`, 10 değişken, POST toplu istek (200 konum), dakikalık hız sınırlayıcı, 429 yönetimi, IndexedDB (1 sa taze / 24 sa kullanılabilir) |
+| Rota | OSRM (FOSSGIS), polyline6, 1 istek/sn, yedek routing.openstreetmap.de |
+| Veri | 81 il + 973 ilçe sınırı (Overture/OSM, Kasım 2026, ODbL); il noktası = merkez ilçe |
+
+Klasörler: `www/` web uygulaması · `android/` Android projesi · `assets/` ikon ve açılış görselleri.
+Tarayıcıda deneme: `cd www && python3 -m http.server 8000` → `http://localhost:8000/?demo` (yapay veri).
+
+## Yeniden derleme
+```bash
+npm install
+npx cap sync android
+cd android && ./gradlew assembleRelease   # JDK 21 + Android SDK (platform 37) gerekir
+```
+**İmza anahtarı:** `android/keystore/yol-havasi-release.jks`, şifreler `android/keystore.properties` içinde.
+Bu iki dosyayı **güvenli bir yerde yedekle**: aynı anahtar olmadan güncelleme yayınlanamaz. Herkese açık bir depoya koyma.
+
+## Bilinen sınırlar
+- Open-Meteo ücretsiz katmanı IP başına günde 10.000 konum çağrısı; mobil operatörlerde ortak IP (CGNAT) nedeniyle
+  dolabilir — o durumda kayıtlı veri gösterilir. Uygulama büyürse önbellekli küçük bir proxy (ör. Cloudflare Worker) önerilir.
+- OSRM/FOSSGIS sunucuları garanti vermez ve yoğun kullanım için değildir.
+- Varış saatleri trafiksiz tahmindir.
+
+## Lisanslar
+Hava: Open-Meteo.com (CC BY 4.0) · Harita: OpenFreeMap, OpenMapTiles, © OpenStreetMap katkıcıları ·
+Sınırlar: Overture Maps / OSM (ODbL, `www/data/LICENSE-DATA.txt`) · MapLibre GL JS (BSD-3) · Hanken Grotesk (OFL).

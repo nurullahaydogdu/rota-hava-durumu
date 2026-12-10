@@ -1,0 +1,16 @@
+node_modules/
+*.apk
+*.aab
+.DS_Store
+# Android derleme çıktıları
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/local.properties
+android/.idea/
+# İMZA ANAHTARI — asla repoya koyma
+android/keystore/
+android/keystore.properties
+*.jks
+*.keystore

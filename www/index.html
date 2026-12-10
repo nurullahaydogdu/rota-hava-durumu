@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Yol Havası</title>
+<meta name="description" content="Türkiye il ve ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main class="mapwrap">
+  <div id="map" aria-label="Hava durumu haritası"></div>
+</main>
+
+<!-- Üst yüzen çubuk -->
+<div class="topbar">
+  <div class="seg" role="tablist" aria-label="Mod">
+    <button role="tab" data-mode="explore" aria-selected="true">Keşfet</button>
+    <button role="tab" data-mode="route" aria-selected="false">Rota</button>
+  </div>
+  <button class="iconbtn" id="settingsBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</div>
+<button class="legchip" id="legChip" aria-expanded="false">°C</button>
+<div class="legend" id="legend" hidden></div>
+<div class="banner" id="banner" hidden></div>
+<div class="pickhint" id="pickhint" hidden></div>
+
+<button class="fab" id="locBtn" aria-label="Konumum"><svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm9 3h-2.06A7 7 0 0 0 13 5.06V3h-2v2.06A7 7 0 0 0 5.06 11H3v2h2.06A7 7 0 0 0 11 18.94V21h2v-2.06A7 7 0 0 0 18.94 13H21v-2zm-9 6a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/></svg></button>
+
+<!-- Alt sayfa -->
+<section class="sheet" id="sheet" data-state="peek" aria-label="Ayrıntılar">
+  <div class="grab" id="grab"><i></i></div>
+
+  <div class="mode" id="m-explore">
+    <div class="peek" id="exPeek">
+      <div class="selline" id="selLine" hidden></div>
+      <div class="tctl">
+        <button id="play" class="play" aria-label="Oynat"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        <div class="tlabel"><strong id="tbLabel">–</strong><span class="muted">Tüm harita bu saate göre</span></div>
+        <button id="nowBtn" class="chip" hidden>Şimdi</button>
+      </div>
+      <div class="days" id="days"></div>
+      <input type="range" id="hour" min="0" max="23" step="1" aria-label="Saat">
+    </div>
+    <div class="body" id="exBody">
+      <div id="detail"><p class="empty">Bir il ya da ilçeye dokunun.</p></div>
+    </div>
+  </div>
+
+  <div class="mode" id="m-route" hidden>
+    <div class="peek" id="rtPeek"></div>
+    <div class="body" id="rtBody">
+      <form id="routeForm" autocomplete="off">
+        <div class="ends">
+          <div class="ac"><span class="dot a"></span><input id="from" placeholder="Nereden" aria-label="Nereden"><button type="button" class="pick" data-pick="from" aria-label="Başlangıcı haritadan seç"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button><ul class="sugg" role="listbox"></ul></div>
+          <div class="ac"><span class="dot b"></span><input id="to" placeholder="Nereye" aria-label="Nereye"><button type="button" class="pick" data-pick="to" aria-label="Varışı haritadan seç"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button><ul class="sugg" role="listbox"></ul></div>
+          <button type="button" id="swap" class="swap" aria-label="Yönü değiştir">⇅</button>
+        </div>
+        <div class="deprow">
+          <span class="lbl">Kalkış</span>
+          <div class="chips" id="depChips">
+            <button type="button" class="chip" data-dep="0">Şimdi</button>
+            <button type="button" class="chip" data-dep="1">+1 sa</button>
+            <button type="button" class="chip" data-dep="3">+3 sa</button>
+            <button type="button" class="chip" data-dep="tom7">Yarın 07:00</button>
+            <label class="chip custom" id="depCustom">Özel…<input id="dep" type="datetime-local" step="900" aria-label="Özel kalkış zamanı"></label>
+          </div>
+        </div>
+        <button class="go" type="submit" id="go">Rotadaki havayı göster</button>
+      </form>
+      <div id="routeOut"></div>
+      <p class="recent" id="recent"></p>
+    </div>
+  </div>
+</section>
+
+<!-- Ayarlar -->
+<div class="modal" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="card">
+    <h2 id="setTitle">Ayarlar</h2>
+    <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
+    <div class="opt"><span>Rota nokta aralığı</span><div class="chips" data-set="km"><button class="chip" data-v="10">10 km</button><button class="chip" data-v="20">20 km</button><button class="chip" data-v="40">40 km</button></div></div>
+    <div class="opt"><span>Molalar</span><div class="chips" data-set="rest"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="15">2 saatte 15 dk</button><button class="chip" data-v="30">2 saatte 30 dk</button></div></div>
+    <div class="about">
+      <p><b>Yol Havası</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM) da kontrol edin.</p>
+      <p class="muted">Hava: Open-Meteo.com (CC BY 4.0) · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps, ODbL · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
+    </div>
+    <button class="go" id="setClose">Tamam</button>
+  </div>
+</div>
+
+<!-- İlk açılış -->
+<div class="modal" id="intro" hidden role="dialog" aria-modal="true" aria-labelledby="introTitle">
+  <div class="card intro">
+    <h2 id="introTitle">Yolculukta varacağın saatin havası</h2>
+    <ol>
+      <li><b>Keşfet:</b> uzaktan iller, yaklaştıkça ilçeler. Alttaki şeritle 7 gün ileri gidebilirsin.</li>
+      <li><b>Rota:</b> nereden nereye ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
+      <li><b>En iyi kalkış:</b> önümüzdeki 48 saatte kar, buz, sis ve fırtınadan en az etkilenen saati önerir.</li>
+    </ol>
+    <button class="go" id="introLoc">Konumumu kullan</button>
+    <button class="btn wide" id="introSkip">Şimdilik geç</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden><span></span><button hidden>Tekrar dene</button></div>
+
+<script src="vendor/maplibre-gl.js"></script>
+<script src="data/places.js"></script>
+<script src="data/style-light.js"></script>
+<script src="data/style-dark.js"></script>
+<script src="js/util.js"></script>
+<script src="js/demo.js"></script>
+<script src="js/native.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/route.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

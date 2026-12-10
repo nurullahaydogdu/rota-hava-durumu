@@ -1,0 +1,48 @@
+/* Capacitor köprüsü: Android'de yerel eklentiler, tarayıcıda web yedekleri */
+(function () {
+  const C = window.Capacitor;
+  const isNative = !!(C && C.isNativePlatform && C.isNativePlatform());
+  const plug = (name) => {
+    if (!isNative) return null;
+    try { return (C.Plugins && C.Plugins[name]) || (C.registerPlugin && C.registerPlugin(name)) || null; } catch (e) { return null; }
+  };
+  const App = plug('App'), Geo = plug('Geolocation'), Bar = plug('SystemBars'), Splash = plug('SplashScreen');
+
+  /** Konum: {lat, lon} ya da hata fırlatır. İzin reddi -> err.denied = true */
+  async function locate() {
+    if (Geo) {
+      try {
+        let st = await Geo.checkPermissions();
+        if (st.location !== 'granted' && st.coarseLocation !== 'granted') st = await Geo.requestPermissions({ permissions: ['location', 'coarseLocation'] });
+        if (st.location !== 'granted' && st.coarseLocation !== 'granted') { const e = new Error('Konum izni verilmedi'); e.denied = true; throw e; }
+        const p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+        return { lat: p.coords.latitude, lon: p.coords.longitude };
+      } catch (e) { if (e.denied) throw e; const x = new Error(e.message || 'Konum alınamadı'); x.denied = /denied|permission/i.test(e.message || ''); throw x; }
+    }
+    return new Promise((res, rej) => {
+      if (!navigator.geolocation) return rej(new Error('Konum desteklenmiyor'));
+      navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lon: p.coords.longitude }),
+        (e) => { const x = new Error(e.code === 1 ? 'Konum izni verilmedi' : 'Konum alınamadı'); x.denied = e.code === 1; rej(x); },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
+    });
+  }
+
+  /** Android geri tuşu. handler true dönerse olay tüketildi; değilse uygulama arka plana alınır. */
+  function onBack(handler) {
+    if (App) App.addListener('backButton', () => { if (!handler()) App.minimizeApp(); });
+    else window.addEventListener('keydown', (e) => { if (e.key === 'Escape') handler(); });
+  }
+  function theme(dark) {
+    const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = dark ? '#15181b' : '#ffffff';
+    if (Bar) { Bar.setStyle({ style: dark ? 'DARK' : 'LIGHT' }).catch(() => {}); }
+  }
+  function ready() { if (Splash) Splash.hide().catch(() => {}); }
+  function onResume(cb) { if (App) App.addListener('resume', cb); else document.addEventListener('visibilitychange', () => { if (!document.hidden) cb(); }); }
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('yh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('yh.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } },
+  };
+
+  window.NATIVE = { isNative, locate, onBack, theme, ready, onResume, store };
+})();
