@@ -8,16 +8,24 @@
   };
   const App = plug('App'), Geo = plug('Geolocation'), Bar = plug('SystemBars'), Splash = plug('SplashScreen');
 
-  /** Konum: {lat, lon} ya da hata fırlatır. İzin reddi -> err.denied = true */
-  async function locate() {
+  /** Konum: {lat, lon} ya da hata fırlatır. İzin reddi -> err.denied = true.
+      opt.ask === false: izin yoksa sormadan hata (açılışta sessiz ülke tespiti için) */
+  async function locate(opt = {}) {
+    const noAsk = () => { const e = new Error('Konum izni yok'); e.denied = true; e.silent = true; return e; };
     if (Geo) {
       try {
         let st = await Geo.checkPermissions();
+        if (opt.ask === false && st.location !== 'granted' && st.coarseLocation !== 'granted') throw noAsk();
         if (st.location !== 'granted' && st.coarseLocation !== 'granted') st = await Geo.requestPermissions({ permissions: ['location', 'coarseLocation'] });
         if (st.location !== 'granted' && st.coarseLocation !== 'granted') { const e = new Error('Konum izni verilmedi'); e.denied = true; throw e; }
         const p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
         return { lat: p.coords.latitude, lon: p.coords.longitude };
       } catch (e) { if (e.denied) throw e; const x = new Error(e.message || 'Konum alınamadı'); x.denied = /denied|permission/i.test(e.message || ''); throw x; }
+    }
+    if (opt.ask === false) {
+      let ok = false;
+      try { ok = navigator.permissions && (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted'; } catch (e) { /* */ }
+      if (!ok) throw noAsk();
     }
     return new Promise((res, rej) => {
       if (!navigator.geolocation) return rej(new Error('Konum desteklenmiyor'));

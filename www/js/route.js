@@ -1,9 +1,11 @@
-/* Rota: OSRM (FOSSGIS) güzergahı, örnekleme, ilçe adı (nokta-çokgen), zaman farkında hava, risk özetleri */
+/* Rota: OSRM (FOSSGIS) güzergahı (ara duraklı), örnekleme, ilçe adı (nokta-çokgen), zaman farkında hava, risk özetleri */
 (function () {
   const Q = '?overview=full&geometries=polyline6&annotations=duration,distance&steps=false&alternatives=false&generate_hints=false';
+  const coord = (p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`;
+  /* stops: [başlangıç, ...ara duraklar, varış] (OSRM birden çok koordinatı sırayla dolaşır) */
   const SERVERS = [
-    (a, b) => `https://router.project-osrm.org/route/v1/driving/${a.lon.toFixed(5)},${a.lat.toFixed(5)};${b.lon.toFixed(5)},${b.lat.toFixed(5)}`,
-    (a, b) => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${a.lon.toFixed(5)},${a.lat.toFixed(5)};${b.lon.toFixed(5)},${b.lat.toFixed(5)}`,
+    (st) => `https://router.project-osrm.org/route/v1/driving/${st.map(coord).join(';')}`,
+    (st) => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${st.map(coord).join(';')}`,
   ];
   let lastReq = 0; // kullanım koşulu: en fazla 1 istek/sn
 
@@ -21,14 +23,14 @@
     return out;
   }
 
-  async function getRoute(a, b) {
+  async function getRoute(stops) {
     let last;
     for (const s of SERVERS) {
       const wait = 1100 - (Date.now() - lastReq); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       lastReq = Date.now();
       try {
-        const r = await fetch(s(a, b) + Q);
-        if (r.status === 400) { const j = await r.json().catch(() => ({})); if (j.code === 'NoRoute' || j.code === 'NoSegment') throw Object.assign(new Error('Bu iki nokta arasında karayolu rotası bulunamadı.'), { final: true }); }
+        const r = await fetch(s(stops) + Q);
+        if (r.status === 400) { const j = await r.json().catch(() => ({})); if (j.code === 'NoRoute' || j.code === 'NoSegment') throw Object.assign(new Error(stops.length > 2 ? 'Duraklardan biri karayoluyla bağlanamıyor.' : 'Bu iki nokta arasında karayolu rotası bulunamadı.'), { final: true }); }
         if (!r.ok) throw new Error(`Rota servisi ${r.status}`);
         const j = await r.json();
         if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw Object.assign(new Error('Rota bulunamadı.'), { final: true });
@@ -45,62 +47,76 @@
     const h = Math.sin(dLa / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
   }
-  /* Rota üzerinde kümülatif mesafe/süre; her km'de bir nokta */
+  /* Rota üzerinde kümülatif mesafe/süre; her km'de bir nokta. Ara durakların tam yerine de birer nokta konur (stop: sıra no). */
   function sample(route, km = 20) {
-    const co = route.geometry.coordinates, an = route.legs[0] && route.legs[0].annotation;
+    const co = route.geometry.coordinates, legs = route.legs || [];
+    const dist = [], dur = []; let annOk = legs.length > 0;
+    legs.forEach((l) => { const an = l.annotation; if (!an || !an.distance) annOk = false; else { dist.push(...an.distance); dur.push(...(an.duration || [])); } });
     const n = co.length, D = new Float64Array(n), T = new Float64Array(n);
-    const okAn = an && an.distance && an.distance.length === n - 1;
+    const okAn = annOk && dist.length === n - 1, okDur = okAn && dur.length === n - 1;
     for (let i = 1; i < n; i++) {
-      D[i] = D[i - 1] + (okAn ? an.distance[i - 1] : hav(co[i - 1], co[i]));
-      T[i] = T[i - 1] + (okAn && an.duration ? an.duration[i - 1] : 0);
+      D[i] = D[i - 1] + (okAn ? dist[i - 1] : hav(co[i - 1], co[i]));
+      T[i] = T[i - 1] + (okDur ? dur[i - 1] : 0);
     }
-    if (!okAn || !an.duration) for (let i = 1; i < n; i++) T[i] = (D[i] / D[n - 1]) * route.duration;
-    const total = D[n - 1], step = km * 1000, marks = [];
-    for (let d = 0; d < total - step * 0.4; d += step) marks.push(d);
-    marks.push(total);
+    if (!okDur) for (let i = 1; i < n; i++) T[i] = (D[i] / D[n - 1]) * route.duration;
+    const total = D[n - 1], step = km * 1000;
+    // ara durakların rota üzerindeki mesafesi
+    const stopD = []; let acc = 0, ai = 0;
+    const legSum = legs.reduce((x, l) => x + (l.distance || 0), 0) || 1;
+    for (let k = 0; k < legs.length - 1; k++) {
+      if (okAn) { ai += legs[k].annotation.distance.length; stopD.push(D[Math.min(n - 1, ai)]); }
+      else { acc += legs[k].distance || 0; stopD.push((acc / legSum) * total); }
+    }
+    let marks = [];
+    for (let d = 0; d < total - step * 0.4; d += step) marks.push({ d });
+    marks = marks.filter((m) => m.d === 0 || !stopD.some((x) => Math.abs(x - m.d) < step * 0.35));
+    stopD.forEach((d, k) => marks.push({ d, stop: k }));
+    marks.sort((x, y) => x.d - y.d);
+    marks.push({ d: total });
     const pts = []; let i = 1;
-    for (const d of marks) {
+    for (const m of marks) {
+      const d = m.d;
       while (i < n - 1 && D[i] < d) i++;
+      while (i > 1 && D[i - 1] > d) i--;
       const s = D[i] - D[i - 1], w = s > 0 ? Math.min(1, Math.max(0, (d - D[i - 1]) / s)) : 0;
-      pts.push({ lon: co[i - 1][0] + (co[i][0] - co[i - 1][0]) * w, lat: co[i - 1][1] + (co[i][1] - co[i - 1][1]) * w,
-        km: d / 1000, sec: T[i - 1] + (T[i] - T[i - 1]) * w, gi: i });
+      const p = { lon: co[i - 1][0] + (co[i][0] - co[i - 1][0]) * w, lat: co[i - 1][1] + (co[i][1] - co[i - 1][1]) * w,
+        km: d / 1000, sec: T[i - 1] + (T[i] - T[i - 1]) * w, gi: i };
+      if (m.stop != null) p.stop = m.stop;
+      pts.push(p);
     }
     return { pts, coords: co, total, duration: T[n - 1] };
   }
 
-  /* Nokta hangi ilçede? */
-  let idx = null;
-  function buildIndex() {
-    idx = window.TR_SHAPES.ilceler.features.map((f) => {
+  /* Nokta hangi ilçede? Bölge çokgenleri ve merkez noktaları ülke paketleri yüklendikçe eklenir. */
+  const areas = [], points = [];
+  function addAreas(fc, cc) {
+    fc.features.forEach((f) => {
       const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.coordinates;
       let x0 = 180, y0 = 90, x1 = -180, y1 = -90;
       polys.forEach((p) => p[0].forEach(([x, y]) => { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }));
-      return { b: [x0, y0, x1, y1], polys, ad: f.properties.ad, il: f.properties.il };
+      areas.push({ b: [x0, y0, x1, y1], polys, ad: f.properties.ad, il: f.properties.il, id: f.properties.id, cc });
     });
   }
-  function inRing(x, y, ring) {
-    let c = false;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i], [xj, yj] = ring[j];
-      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
-    }
-    return c;
-  }
-  function nearestIlce(lon, lat) {
+  /** rows: [id, ad, il, lon, lat] */
+  function addPoints(rows, cc) { rows.forEach((p) => points.push({ id: p[0], ad: p[1], il: p[2], lon: p[3], lat: p[4], cc })); }
+  function nearestIlce(lon, lat, cc) {
     let best = null, bd = Infinity; const k = Math.cos(lat * Math.PI / 180);
-    window.TR_PLACES.ilceler.forEach((p) => { const dd = ((p[3] - lon) * k) ** 2 + (p[4] - lat) ** 2; if (dd < bd) { bd = dd; best = p; } });
-    return best ? { id: best[0], ad: best[1], il: best[2], lon: best[3], lat: best[4], km: Math.sqrt(bd) * 111 } : null;
-  }
-  function whereIs(lon, lat) {
-    if (window.TR_SHAPES && TR_SHAPES.ilceler) {
-      if (!idx) buildIndex();
-      for (const d of idx) {
-        if (lon < d.b[0] || lon > d.b[2] || lat < d.b[1] || lat > d.b[3]) continue;
-        for (const p of d.polys) if (inRing(lon, lat, p[0]) && !p.slice(1).some((h) => inRing(lon, lat, h))) return d;
-      }
+    for (const p of points) {
+      if (cc && p.cc !== cc) continue;
+      const dd = ((p.lon - lon) * k) ** 2 + (p.lat - lat) ** 2; if (dd < bd) { bd = dd; best = p; }
     }
-    const n = nearestIlce(lon, lat);
-    return n ? { ad: n.ad, il: n.il } : { ad: '?', il: '' };
+    return best ? Object.assign({}, best, { km: Math.sqrt(bd) * 111 }) : null;
+  }
+  /** {ad, il, cc} ya da null (paketsiz ülke: çağıran en yakın yerleşimi kendisi bulur) */
+  function whereIs(lon, lat) {
+    for (const d of areas) {
+      if (lon < d.b[0] || lon > d.b[2] || lat < d.b[1] || lat > d.b[3]) continue;
+      if (U.inPolys(lon, lat, d.polys)) return { ad: d.ad, il: d.il, cc: d.cc };
+    }
+    const cc = window.COUNTRY ? COUNTRY.at(lon, lat) : 'TR';
+    const n = cc ? nearestIlce(lon, lat, cc) : nearestIlce(lon, lat);
+    if (n && n.km <= (cc ? 25 : 12)) return { ad: n.ad, il: n.il, cc: n.cc };
+    return null;
   }
 
   /** Kalkış anına göre her noktanın varış saati, hava ve riski. opt.rest: her 2 saatte mola dakikası */
@@ -108,8 +124,8 @@
     const rest = (opt.rest || 0) * 60;
     return s.pts.map((p) => {
       const eta = dep + p.sec + (rest ? Math.floor(p.sec / 7200) * rest : 0);
-      const v = WX.at(wxMap.get(p.wid || p.id), eta), rk = U.risk(v);
-      return Object.assign({}, p, { eta, v, rk });
+      const e = wxMap.get(p.wid || p.id), v = WX.at(e, eta), rk = U.risk(v);
+      return Object.assign({}, p, { eta, v, rk, tz: (e && e.tz) || p.tz || null });
     });
   }
   /** Yolculuk risk puanı: Σ seviye² × süre(saat) */
@@ -136,11 +152,11 @@
     const out = [];
     rows.forEach((r, i) => {
       const g = out[out.length - 1], first = i === 0, last = i === rows.length - 1;
-      if (g && !first && !last && !g.end && g.key === r.il + '|' + r.ad) {
+      if (g && !first && !last && r.stop == null && !g.end && g.key === r.il + '|' + r.ad) {
         g.idx.push(i); g.t1 = r.eta; if (r.rk.lvl > g.lvl) { g.lvl = r.rk.lvl; g.rep = r; }
         r.rk.reasons.forEach((x) => { if (!g.reasons.includes(x.why)) g.reasons.push(x.why); });
       } else {
-        out.push({ key: r.il + '|' + r.ad, idx: [i], rep: r, t0: r.eta, t1: r.eta, lvl: r.rk.lvl, reasons: r.rk.reasons.map((x) => x.why), end: first || last });
+        out.push({ key: r.il + '|' + r.ad, idx: [i], rep: r, t0: r.eta, t1: r.eta, lvl: r.rk.lvl, reasons: r.rk.reasons.map((x) => x.why), end: first || last || r.stop != null });
       }
     });
     return out;
@@ -152,12 +168,12 @@
     rows.forEach((r, i) => {
       r.rk.reasons.forEach((x) => {
         const b = bands.find((q) => q.k === kind(x) && q.last === i - 1);
-        if (b) { b.last = i; b.to = r.ad; b.t1 = r.eta; if (x.l > b.lvl) { b.lvl = x.l; b.why = x.why.replace(/ \(.*\)$/, ''); } b.n++; }
-        else bands.push({ k: kind(x), lvl: x.l, why: x.why.replace(/ \(.*\)$/, ''), from: r.ad, to: r.ad, t0: r.eta, t1: r.eta, last: i, n: 1 });
+        if (b) { b.last = i; b.to = r.ad; b.t1 = r.eta; b.tz1 = r.tz; if (x.l > b.lvl) { b.lvl = x.l; b.why = x.why.replace(/ \(.*\)$/, ''); } b.n++; }
+        else bands.push({ k: kind(x), lvl: x.l, why: x.why.replace(/ \(.*\)$/, ''), from: r.ad, to: r.ad, t0: r.eta, t1: r.eta, tz: r.tz, tz1: r.tz, last: i, n: 1 });
       });
     });
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, sample, whereIs, nearestIlce, evaluate, score, scan, groups, warnings, decode };
+  window.ROUTE = { getRoute, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, groups, warnings, decode };
 })();

@@ -17,6 +17,45 @@ database built from them, the ODbL share-alike terms below apply to you.
 
 Full license text: https://opendatacommons.org/licenses/odbl/1-0/
 
+============================================================================
+Additional data (Sprint 2, multi-country)
+============================================================================
+
+pack-bg.js, pack-gr.js, pack-ge.js
+  Simplified derivatives (mapshaper, tools/build-packs.py) of geoBoundaries
+  gbOpen boundaries, release "current" (sourceDataUpdateDate 2023-01-19).
+  Runfola, D. et al. (2020) geoBoundaries: A global database of political
+  administrative boundaries. PLoS ONE 15(4): e0231866.
+  https://www.geoboundaries.org  -  https://github.com/wmgeolab/geoBoundaries
+
+  Bulgaria  ADM1 (28 provinces), ADM2 (265 municipalities)
+            Source: geoBoundaries, Wikimedia. License: Public Domain.
+  Greece    ADM2 (14 regions), ADM3 (326 municipalities)
+            ADM2 source: EuroGeoGraphics, Regional IM Working Group - Europe
+            (data.humdata.org). License: Creative Commons Attribution 4.0
+            International (CC BY 4.0).
+            ADM3 source: geoBoundaries, Wikimedia Commons. License: CC0 1.0.
+            The 14 region outlines in the app are dissolved from ADM3 units.
+  Georgia   ADM1 (12 regions), ADM2 (68 municipalities)
+            ADM1 source: geoBoundaries, Wikimedia. License: Creative Commons
+            Attribution 3.0 (CC BY 3.0). ADM2 source: geoBoundaries,
+            Wikimedia Commons. License: Public Domain.
+            The 12 region outlines in the app are dissolved from ADM2 units.
+
+  Required attribution: "Boundaries: geoBoundaries (Runfola et al. 2020);
+  Greece regions (c) EuroGeoGraphics, CC BY 4.0; Georgia regions CC BY 3.0."
+  Region names for Greece and Georgia and regional capital coordinates were
+  added by hand (Turkish exonyms).
+
+countries.js
+  Natural Earth 1:110m Cultural Vectors, Admin 0 - Countries (v5.x),
+  public domain (https://www.naturalearthdata.com/about/terms-of-use/).
+  Coordinates rounded to 0.01 degree; used only to detect the country of a
+  location offline.
+
+Place search outside the bundled countries uses the Open-Meteo Geocoding API
+(https://open-meteo.com, CC BY 4.0; based on GeoNames, CC BY 4.0).
+
 ----------------------------------------------------------------------------
 
 ## ODC Open Database License (ODbL)

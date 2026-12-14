@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>Rota Hava Durumu</title>
-<meta name="description" content="Türkiye il ve ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.">
+<meta name="description" content="Türkiye ve komşu ülkeler için il/ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
@@ -58,9 +58,11 @@
       <form id="routeForm" autocomplete="off">
         <div class="ends">
           <div class="ac"><span class="dot a"></span><input id="from" placeholder="Nereden" aria-label="Nereden"><button type="button" class="pick" data-pick="from" aria-label="Başlangıcı haritadan seç"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button><ul class="sugg" role="listbox"></ul></div>
+          <div id="vias"></div>
           <div class="ac"><span class="dot b"></span><input id="to" placeholder="Nereye" aria-label="Nereye"><button type="button" class="pick" data-pick="to" aria-label="Varışı haritadan seç"><svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg></button><ul class="sugg" role="listbox"></ul></div>
           <button type="button" id="swap" class="swap" aria-label="Yönü değiştir">⇅</button>
         </div>
+        <button type="button" class="addvia" id="addVia">＋ Ara durak ekle</button>
         <div class="deprow">
           <span class="lbl">Kalkış</span>
           <div class="chips" id="depChips">
@@ -83,12 +85,14 @@
 <div class="modal" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="card">
     <h2 id="setTitle">Ayarlar</h2>
+    <div class="opt"><label for="country">Ülke</label><select id="country" class="sel"><option value="auto">Otomatik (konumdan)</option></select></div>
+    <p class="muted cnote" id="countryNote"></p>
     <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
     <div class="opt"><span>Rota nokta aralığı</span><div class="chips" data-set="km"><button class="chip" data-v="10">10 km</button><button class="chip" data-v="20">20 km</button><button class="chip" data-v="40">40 km</button></div></div>
     <div class="opt"><span>Molalar</span><div class="chips" data-set="rest"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="15">2 saatte 15 dk</button><button class="chip" data-v="30">2 saatte 30 dk</button></div></div>
     <div class="about">
-      <p><b>Rota Hava Durumu</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM) da kontrol edin.</p>
-      <p class="muted">Hava: Open-Meteo.com (CC BY 4.0) · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps, ODbL · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
+      <p><b>Rota Hava Durumu</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM ya da gittiğiniz ülkenin kurumları) da kontrol edin.</p>
+      <p class="muted">Hava: Open-Meteo.com (CC BY 4.0) · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps (ODbL), geoBoundaries (CC BY 3.0/4.0, kamu malı), Natural Earth · Yer arama: Open-Meteo Geocoding · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
     </div>
     <button class="go" id="setClose">Tamam</button>
   </div>
@@ -100,7 +104,7 @@
     <h2 id="introTitle">Yolculukta varacağın saatin havası</h2>
     <ol>
       <li><b>Keşfet:</b> uzaktan iller, yaklaştıkça ilçeler. Alttaki şeritle 7 gün ileri gidebilirsin.</li>
-      <li><b>Rota:</b> nereden nereye ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
+      <li><b>Rota:</b> nereden nereye (istersen ara duraklarla) ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
       <li><b>En iyi kalkış:</b> önümüzdeki 48 saatte kar, buz, sis ve fırtınadan en az etkilenen saati önerir.</li>
     </ol>
     <button class="go" id="introLoc">Konumumu kullan</button>
@@ -115,6 +119,7 @@
 <script src="data/style-light.js"></script>
 <script src="data/style-dark.js"></script>
 <script src="js/util.js"></script>
+<script src="js/country.js"></script>
 <script src="js/demo.js"></script>
 <script src="js/native.js"></script>
 <script src="js/weather.js"></script>

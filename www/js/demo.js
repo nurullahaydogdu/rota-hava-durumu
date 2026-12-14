@@ -28,32 +28,46 @@
   function meteo(q) {
     const _ = 0, la = q.get('latitude').split(',').map(Number), lo = q.get('longitude').split(',').map(Number);
     const vars = q.get('hourly').split(','), days = +q.get('forecast_days') || 7;
-    const t0 = Math.floor((Date.now() / 1000 + 3 * H) / 86400) * 86400 - 3 * H;
+    const DEMO_TZ = { DE: 'Europe/Berlin', RO: 'Europe/Bucharest', RS: 'Europe/Belgrade', MK: 'Europe/Skopje', AM: 'Asia/Yerevan', AZ: 'Asia/Baku' };
     const out = la.map((lat, k) => {
+      // timezone=auto taklidi: noktanın ülkesinin saat dilimi, gün yerel gece yarısında başlar
+      const cc = window.COUNTRY ? COUNTRY.at(lo[k], lat) : 'TR';
+      const tz = (window.COUNTRY && COUNTRY.PACKED[cc] && COUNTRY.PACKED[cc].tz) || DEMO_TZ[cc] || 'Europe/Istanbul';
+      const t0 = U.time.dayStart(Date.now() / 1000, tz);
       const time = [], hourly = { time }; vars.forEach((v) => (hourly[v] = []));
       for (let i = 0; i < days * 24; i++) {
         const t = t0 + i * H, w = weatherAt(lat, lo[k], t); time.push(t); vars.forEach((v) => hourly[v].push(w[v]));
       }
-      return { latitude: lat, longitude: lo[k], utc_offset_seconds: 10800, hourly };
+      return { latitude: lat, longitude: lo[k], timezone: tz, utc_offset_seconds: U.time.offset(t0, tz), hourly };
     });
     return out.length === 1 ? out[0] : out;
   }
+  /* Ara duraklı OSRM yanıtı: her ayak (leg) için kavisli bir çizgi */
   function osrm(url) {
-    const m = url.pathname.match(/driving\/([-\d.]+),([-\d.]+);([-\d.]+),([-\d.]+)/);
-    const a = [+m[1], +m[2]], b = [+m[3], +m[4]], N = 240, co = [];
-    for (let i = 0; i <= N; i++) {
-      const f = i / N, bend = Math.sin(f * Math.PI) * 0.6 + Math.sin(f * Math.PI * 5) * 0.08;
-      const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1;
-      co.push([+(a[0] + dx * f - (dy / L) * bend).toFixed(5), +(a[1] + dy * f + (dx / L) * bend).toFixed(5)]);
+    const m = url.pathname.match(/driving\/(.+)$/);
+    const pts = m[1].split(';').map((x) => x.split(',').map(Number));
+    const co = [], legs = [];
+    for (let L = 0; L < pts.length - 1; L++) {
+      const a = pts[L], b = pts[L + 1], N = 120, seg = [];
+      for (let i = 0; i <= N; i++) {
+        const f = i / N, bend = Math.sin(f * Math.PI) * 0.3 + Math.sin(f * Math.PI * 5) * 0.05;
+        const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1;
+        seg.push([+(a[0] + dx * f - (dy / len) * bend).toFixed(5), +(a[1] + dy * f + (dx / len) * bend).toFixed(5)]);
+      }
+      const start = co.length ? 1 : 0, from = co.length ? co[co.length - 1] : null;
+      const dist = [], dur = [];
+      seg.slice(start).forEach((q, i) => {
+        const p = i === 0 && from ? from : seg[start + i - 1]; if (!p) return;
+        const R = 6371000, r = Math.PI / 180;
+        const h = Math.sin(((q[1] - p[1]) * r) / 2) ** 2 + Math.cos(p[1] * r) * Math.cos(q[1] * r) * Math.sin(((q[0] - p[0]) * r) / 2) ** 2;
+        const d = 2 * R * Math.asin(Math.sqrt(h)) * 1.08; dist.push(d); dur.push(d / (82 / 3.6));
+      });
+      co.push(...seg.slice(start));
+      const D = dist.reduce((x, y) => x + y, 0), T = dur.reduce((x, y) => x + y, 0);
+      legs.push({ distance: D, duration: T, annotation: { distance: dist, duration: dur } });
     }
-    const dist = [], dur = [];
-    for (let i = 1; i < co.length; i++) {
-      const R = 6371000, r = Math.PI / 180, p = co[i - 1], q = co[i];
-      const h = Math.sin(((q[1] - p[1]) * r) / 2) ** 2 + Math.cos(p[1] * r) * Math.cos(q[1] * r) * Math.sin(((q[0] - p[0]) * r) / 2) ** 2;
-      const d = 2 * R * Math.asin(Math.sqrt(h)) * 1.08; dist.push(d); dur.push(d / (82 / 3.6));
-    }
-    const D = dist.reduce((x, y) => x + y, 0), T = dur.reduce((x, y) => x + y, 0);
-    return { code: 'Ok', routes: [{ distance: D, duration: T, geometry: { type: 'LineString', coordinates: co }, legs: [{ distance: D, duration: T, annotation: { distance: dist, duration: dur } }] }] };
+    const D = legs.reduce((x, l) => x + l.distance, 0), T = legs.reduce((x, l) => x + l.duration, 0);
+    return { code: 'Ok', routes: [{ distance: D, duration: T, geometry: { type: 'LineString', coordinates: co }, legs }] };
   }
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
