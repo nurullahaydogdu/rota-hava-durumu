@@ -16,18 +16,23 @@ table{border-collapse:collapse;width:100%;margin:6px 0}
 td{padding:5px 8px;border-bottom:1px solid #e6e9ee;vertical-align:top}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:6px}
 .page{page-break-before:always}
+table,.row{break-inside:avoid}
+h2{break-after:avoid}
+li{break-inside:avoid}
 .small{font-size:9.5pt;color:#5b6573}
 </style></head><body>
 
 <h1>Rota Hava Durumu</h1>
-<p class="sub">Yolculukta, varacağın saatin havası. Kısa kullanım kılavuzu.</p>
+<p class="sub">Yolculukta, varacağın saatin havası. Kısa kullanım kılavuzu · Sürüm 1.1.0</p>
 
-<div class="box"><b>Ne işe yarar?</b> Şehir şehir hava durumuna bakmana gerek kalmaz. Haritada tüm Türkiye'nin havasını görürsün. Bir rota girdiğinde de yol boyunca <b>oradan geçeceğin saatteki</b> havayı gösterir.</div>
+<div class="box"><b>Ne işe yarar?</b> Şehir şehir hava durumuna bakmana gerek kalmaz. Haritada Türkiye'nin ve komşu ülkelerin havasını görürsün; başka bir ülkedeysen orayı da gösterir. Bir rota girdiğinde de yol boyunca <b>oradan geçeceğin saatteki</b> havayı gösterir.</div>
 
 <h2>1. Keşfet: haritada hava durumu</h2>
 <div class="row"><img src="ekran-kesfet.png"><div>
 <ul>
-<li>Uzaktan bakınca <b>iller</b>, yakınlaştırınca <b>ilçeler</b> görünür. Her bölge risk rengiyle boyanır ve üstünde sıcaklık ile hava simgesi yazar.</li>
+<li>Uzaktan bakınca <b>iller</b>, yakınlaştırınca <b>ilçeler</b> görünür. Bulgaristan, Yunanistan ve Gürcistan'da da bölge ve belediye düzeyinde aynı harita vardır.</li>
+<li>Diğer ülkelerde (ör. Almanya) sınır haritası yoktur; haritadaki <b>şehirlerin</b> havası rozetlerle gösterilir, yakınlaştırınca kasabalar da gelir.</li>
+<li> Her bölge sıcaklık rengiyle boyanır ve üstünde sıcaklık ile hava simgesi yazar.</li>
 <li>Alttaki <b>gün düğmeleri</b> ve <b>saat çubuğu</b> ile 7 güne kadar ileriye bakabilirsin.</li>
 <li>Sağ üstteki <b>saat etiketi</b> haritanın hangi saati gösterdiğini yazar. İleri bir saate geçince maviye döner; dokununca şimdiye döner. Yakınlaştırınca ilçeler de aynı saatle gösterilir.</li>
 <li><b>▶</b> düğmesi saatleri sırayla oynatır, böylece havanın nasıl değiştiğini görürsün. <b>Şimdi</b> düğmesi şu ana döner.</li>
@@ -39,7 +44,8 @@ td{padding:5px 8px;border-bottom:1px solid #e6e9ee;vertical-align:top}
 <div class="row"><img src="ekran-rota.png"><div>
 <ol>
 <li>Üstten <b>Rota</b> sekmesine geç.</li>
-<li><b>Nereden</b> ve <b>Nereye</b> yaz (il veya ilçe adı). İstersen "📍 Konumum"u seç ya da kutunun yanındaki 📍 ile haritadan nokta seç. ⇅ ile yönü çevirebilirsin.</li>
+<li><b>Nereden</b> ve <b>Nereye</b> yaz (il, ilçe ya da yurt dışında şehir adı; ör. "Sofya", "Batum"). İstersen "📍 Konumum"u seç ya da kutunun yanındaki 📍 ile haritadan nokta seç. ⇅ ile yönü çevirebilirsin.</li>
+<li>İstersen <b>＋ Ara durak ekle</b> ile yol üstünde uğrayacağın yerleri ekle (aşağıya bak).</li>
 <li>Kalkış zamanını seç: <b>Şimdi</b>, <b>+1 sa</b>, <b>+3 sa</b>, <b>Yarın 07:00</b> veya <b>Özel…</b></li>
 <li><b>Rotadaki havayı göster</b> düğmesine bas.</li>
 </ol>
@@ -52,10 +58,32 @@ Rota haritada renkli çizilir. Her parçanın rengi, oraya vardığın saatteki 
 <li><b>Isı şeridi:</b> önümüzdeki saatlerde yola çıksan ne olacağını renklerle gösterir.</li>
 <li><b>En iyi kalkış önerisi:</b> önümüzdeki 48 saatte daha güvenli bir kalkış saati varsa önerir. <b>Uygula</b> ile o saate geçersin.</li>
 <li><b>Zaman çizelgesi:</b> geçeceğin ilçeler, varış saatleri, sıcaklık ve hava. Tablo gibi okunur.</li>
-<li>Son aradığın rotalar kaydedilir; tek dokunuşla tekrar açılır.</li>
+<li>Son aradığın rotalar (duraklarıyla birlikte) kaydedilir; tek dokunuşla tekrar açılır.</li>
 </ul></div></div>
 
-<h2>3. Renkler ne anlatıyor?</h2>
+<h2>3. Ara duraklar</h2>
+<div class="row"><img src="ekran-ara-durak.png" style="width:190px"><div>
+<p>Google Haritalar'daki gibi başlangıç ile varış arasına uğrayacağın yerleri ekleyebilirsin.</p>
+<ul>
+<li><b>＋ Ara durak ekle</b>: yeni bir durak kutusu açılır. En fazla 8 durak eklenebilir.</li>
+<li>Durağı yazarak ya da kutunun yanındaki <b>📍</b> ile haritadan seç.</li>
+<li><b>↑</b> durağı bir üste taşır, <b>✕</b> durağı kaldırır. <b>⇅</b> tüm rotayı tersine çevirir.</li>
+<li>Rotanın her yerinde, duraklar dahil, oraya varacağın saatin havası gösterilir. Duraklar çizelgede mor işaretle görünür.</li>
+<li>Durakta bekleme süresi eklenmez; mola için Ayarlar'daki <b>Molalar</b> seçeneğini kullanabilirsin.</li>
+</ul>
+<p>Sonuç ekranında <b>Düzenle</b>'ye basınca durakları değiştirip rotayı yeniden hesaplatabilirsin.</p></div></div>
+
+<h2>4. Yurt dışı ve sınır ötesi rotalar</h2>
+<ul>
+<li><b>Ülke otomatik bulunur:</b> konum izni verdiysen uygulama bulunduğun ülkeyi anlar ve haritayı oraya göre açar.</li>
+<li>Konum izni yoksa ya da başka bir ülkeye bakmak istersen <b>⚙ Ayarlar › Ülke</b>'den seç. Seçimin saklanır.</li>
+<li><b>Saatler o ülkenin saatiyle</b> gösterilir (yaz saati dahil). Örneğin Almanya seçiliyken zaman şeridi Berlin saatindedir.</li>
+<li>Rota sınırı geçerse noktalar o ülkenin bölge adıyla (ör. "Haskovo, Bulgaristan") ya da en yakın şehir adıyla yazılır.</li>
+<li>Farklı saat dilimindeki noktaların saati <b>yerel saatle</b> verilir ve altında "Sofya saati", "Tiflis saati" gibi bir not çıkar.</li>
+<li>Paketli ülkeler (Türkiye, Bulgaristan, Yunanistan, Gürcistan) uygulamanın içindedir; diğer ülkelerde şehir aramak için internet gerekir.</li>
+</ul>
+
+<h2>5. Renkler ne anlatıyor?</h2>
 <table>
 <tr><td style="width:150px"><span class="dot" style="background:#2f9e5f"></span><b>● Uygun</b></td><td>Yol için sorun görünmüyor.</td></tr>
 <tr><td><span class="dot" style="background:#e2b203"></span><b>▲ Dikkat</b></td><td>Hafif yağmur, kırağı, kuvvetli rüzgâr.</td></tr>
@@ -64,19 +92,21 @@ Rota haritada renkli çizilir. Her parçanın rengi, oraya vardığın saatteki 
 </table>
 <p class="small">Renkleri ayırt etmekte zorlananlar için her seviyenin ayrıca kendi şekli var (● ▲ ◆ ✖).</p>
 
-<h2>4. Ayarlar (⚙)</h2>
+<h2>6. Ayarlar (⚙)</h2>
+<div class="row"><img src="ekran-ayarlar-ulke.png" style="width:170px"><div>
 <table>
-<tr><td style="width:150px"><b>Tema</b></td><td>Sistem / Açık / Koyu</td></tr>
+<tr><td style="width:120px"><b>Ülke</b></td><td>Otomatik (konumdan) ya da listeden bir ülke. "Tam harita" ülkelerinde il/ilçe sınırları, diğerlerinde şehir noktaları gösterilir.</td></tr>
+<tr><td><b>Tema</b></td><td>Sistem / Açık / Koyu</td></tr>
 <tr><td><b>Rota nokta aralığı</b></td><td>Rotada kaç km'de bir hava bakılacağı (10 / 20 / 40 km). Küçük değer daha ayrıntılı sonuç verir.</td></tr>
 <tr><td><b>Molalar</b></td><td>Her 2 saatte 15 veya 30 dk mola eklenir, varış saatleri buna göre kayar.</td></tr>
-</table>
+</table></div></div>
 
-<h2>5. Bilmekte fayda var</h2>
+<h2>7. Bilmekte fayda var</h2>
 <ul>
 <li>Ücretsizdir, reklam yoktur, hesap açmak gerekmez.</li>
 <li>İnternet gerekir. Son indirilen hava verisi bir süre telefonda saklanır.</li>
-<li>Tahminler bilgi amaçlıdır. Yola çıkmadan önce resmi uyarılara (MGM, KGM) da bakın.</li>
+<li>Tahminler bilgi amaçlıdır. Yola çıkmadan önce resmi uyarılara (MGM, KGM ya da gittiğin ülkenin kurumları) da bakın.</li>
 <li>Telefonun geri tuşu önce açık paneli kapatır, sonra bir önceki ekrana döner.</li>
 </ul>
-<p class="small">Veriler: Open-Meteo (hava), OpenStreetMap / OSRM (rota), OpenFreeMap (harita).</p>
+<p class="small">Veriler: Open-Meteo (hava ve yer arama), OpenStreetMap / OSRM (rota), OpenFreeMap (harita), Overture Maps ve geoBoundaries (sınırlar), Natural Earth (ülke tespiti).</p>
 </body></html>
