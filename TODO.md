@@ -9,13 +9,14 @@
 2. **Diğer tüm ülkeler (dosyasız mod):** Sınır dosyası yoktur. Haritada (OpenFreeMap) zaten bulunan şehir ve kasaba noktaları kullanılır; havası rozetlerle gösterilir.
 
 ### İşler
-- [ ] **Ülke tespiti:** Konumdan ülkeyi bul. Konum izni yoksa ayarlardan elle seçilebilsin. Seçim kaydedilsin.
-- [ ] **Paketli ülke verisi:** geoBoundaries (açık veri) ADM1/ADM2 sınırlarından BG, GR ve GE paketlerini üret. Türkiye'deki gibi mapshaper ile sadeleştir. Yer adları ve merkez noktaları da pakette olsun. Paketler `www/data/` altına girsin ve yalnızca gerektiğinde (lazy) yüklensin. Lisansları LICENSE-DATA.txt'ye ekle.
-- [ ] **Dosyasız mod:** Paketi olmayan ülkelerde, haritada görünen yerleşim noktalarından (place katmanı) koordinat ve ad al. Bu noktaların havasını rozetle göster. Yakınlaştırınca kasabalar da gelsin. İstek sayısı sınırlı tutulsun (yakın noktalar birleştirilsin).
-- [ ] **Saat dilimi:** Sabit UTC+3 yerine ülkenin saat dilimini kullan (Open-Meteo `timezone=auto`). Zaman yardımcılarını (util.js `T`) buna göre düzenle.
-- [ ] **Sınır ötesi rotalar:** Rota ülke dışına çıkarsa noktalar o ülkenin paketindeki bölge adıyla gösterilsin; paket yoksa en yakın yerleşim adıyla. Saat yerel saatle verilsin (ör. "14:30 Sofya saati").
-- [ ] **Test:** Her paketli ülkede Keşfet ve rota; dosyasız modda bir ülke (ör. Almanya); ülke değiştirme; sınır ötesi rota; çevrimdışı açılış; demo veri.
-- [ ] **Sürüm ve kılavuz:** Sürümü yükselt, imzalı APK üret, kullanım kılavuzu PDF'ini güncelle.
+- [x] **Ülke tespiti:** Konumdan ülkeyi bul. Konum izni yoksa ayarlardan elle seçilebilsin. Seçim kaydedilsin.
+- [x] **Paketli ülke verisi:** geoBoundaries (açık veri) ADM1/ADM2 sınırlarından BG, GR ve GE paketlerini üret. Türkiye'deki gibi mapshaper ile sadeleştir. Yer adları ve merkez noktaları da pakette olsun. Paketler `www/data/` altına girsin ve yalnızca gerektiğinde (lazy) yüklensin. Lisansları LICENSE-DATA.txt'ye ekle.
+- [x] **Dosyasız mod:** Paketi olmayan ülkelerde, haritada görünen yerleşim noktalarından (place katmanı) koordinat ve ad al. Bu noktaların havasını rozetle göster. Yakınlaştırınca kasabalar da gelsin. İstek sayısı sınırlı tutulsun (yakın noktalar birleştirilsin).
+- [x] **Saat dilimi:** Sabit UTC+3 yerine ülkenin saat dilimini kullan (Open-Meteo `timezone=auto`). Zaman yardımcılarını (util.js `T`) buna göre düzenle.
+- [x] **Sınır ötesi rotalar:** Rota ülke dışına çıkarsa noktalar o ülkenin paketindeki bölge adıyla gösterilsin; paket yoksa en yakın yerleşim adıyla. Saat yerel saatle verilsin (ör. "14:30 Sofya saati").
+- [x] **Test:** Her paketli ülkede Keşfet ve rota; dosyasız modda bir ülke (ör. Almanya); ülke değiştirme; sınır ötesi rota; çevrimdışı açılış; demo veri.
+- [x] **Ara duraklar:** Rota düzenlemede başlangıç ve varış arasına durak ekle, sil, sırala (OSRM çoklu koordinat).
+- [ ] **Sürüm ve kılavuz:** Sürüm 1.1.0'a yükseltildi, imzalı APK üretilecek. Kullanım kılavuzu PDF'i henüz güncellenmedi.
 
 ### Kararlar
 - Uygulama şimdilik **kişisel kullanım** için. Arayüz Türkçe kalacak; İngilizce bu sprintte yok.

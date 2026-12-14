@@ -1,29 +1,78 @@
-/* Ortak yardımcılar: zaman (Türkiye saati), hava kodları, risk skoru, harita rozetleri */
+/* Ortak yardımcılar: zaman (ülkenin saat dilimi), hava kodları, risk skoru, harita rozetleri */
 (function () {
-  const TR_OFFSET = 3 * 3600; // Türkiye sabit UTC+3 (2016'dan beri yaz saati yok)
   const HOUR = 3600;
-
-  const dtf = (opts) => new Intl.DateTimeFormat('tr-TR', Object.assign({ timeZone: 'Europe/Istanbul' }, opts));
-  const fHM = dtf({ hour: '2-digit', minute: '2-digit' });
-  const fDay = dtf({ weekday: 'short', day: 'numeric', month: 'short' });
-  const fDayShort = dtf({ weekday: 'short', day: 'numeric' });
-  const fWd = dtf({ weekday: 'short' });
+  /* Saat dilimi: varsayılan Türkiye; ülke değişince T.setZone ile değişir. Yaz saati dahil
+     ofsetler Intl ile hesaplanır (sabit UTC+3 yok). Fonksiyonlar isteğe bağlı tz alır (rota noktalarının yerel saati). */
+  let ZONE = 'Europe/Istanbul';
+  const okTz = (tz) => { try { new Intl.DateTimeFormat('tr-TR', { timeZone: tz }); return true; } catch (e) { return false; } };
+  const KINDS = {
+    hm: { hour: '2-digit', minute: '2-digit' },
+    day: { weekday: 'short', day: 'numeric', month: 'short' },
+    dayShort: { weekday: 'short', day: 'numeric' },
+    wd: { weekday: 'short' },
+    parts: { hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' },
+  };
+  const fmts = new Map();
+  function fmt(tz, kind) {
+    const z = tz || ZONE, k = z + '|' + kind;
+    let f = fmts.get(k);
+    if (!f) {
+      try { f = new Intl.DateTimeFormat('tr-TR', Object.assign({ timeZone: z }, KINDS[kind])); }
+      catch (e) { f = new Intl.DateTimeFormat('tr-TR', Object.assign({ timeZone: 'Europe/Istanbul' }, KINDS[kind])); }
+      fmts.set(k, f);
+    }
+    return f;
+  }
+  const offs = new Map();
+  /** tz'nin t anındaki UTC ofseti (sn) */
+  function offset(t, tz) {
+    const z = tz || ZONE, k = z + '|' + Math.floor(t / 1800);
+    let o = offs.get(k);
+    if (o == null) {
+      const m = Math.floor(t / 60) * 60, p = {};
+      fmt(z, 'parts').formatToParts(m * 1000).forEach((x) => { p[x.type] = +x.value; });
+      o = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) / 1000 - m;
+      if (offs.size > 4000) offs.clear();
+      offs.set(k, o);
+    }
+    return o;
+  }
+  /* Saat dilimi -> Türkçe şehir adı ("Sofya saati") */
+  const ZCITY = { 'Europe/Istanbul': 'Türkiye', 'Europe/Sofia': 'Sofya', 'Europe/Athens': 'Atina', 'Asia/Tbilisi': 'Tiflis',
+    'Europe/Bucharest': 'Bükreş', 'Europe/Belgrade': 'Belgrad', 'Europe/Skopje': 'Üsküp', 'Europe/Tirane': 'Tiran', 'Europe/Sarajevo': 'Saraybosna',
+    'Europe/Podgorica': 'Podgorica', 'Europe/Zagreb': 'Zagreb', 'Europe/Ljubljana': 'Ljubljana', 'Europe/Budapest': 'Budapeşte', 'Europe/Vienna': 'Viyana',
+    'Europe/Berlin': 'Berlin', 'Europe/Prague': 'Prag', 'Europe/Warsaw': 'Varşova', 'Europe/Paris': 'Paris', 'Europe/Rome': 'Roma', 'Europe/Madrid': 'Madrid',
+    'Europe/London': 'Londra', 'Europe/Amsterdam': 'Amsterdam', 'Europe/Brussels': 'Brüksel', 'Europe/Zurich': 'Zürih', 'Europe/Kyiv': 'Kiev', 'Europe/Kiev': 'Kiev',
+    'Europe/Chisinau': 'Kişinev', 'Europe/Moscow': 'Moskova', 'Asia/Yerevan': 'Erivan', 'Asia/Baku': 'Bakü', 'Asia/Tehran': 'Tahran', 'Asia/Baghdad': 'Bağdat',
+    'Asia/Damascus': 'Şam', 'Asia/Beirut': 'Beyrut', 'Asia/Nicosia': 'Lefkoşa', 'Asia/Famagusta': 'Lefkoşa', 'Europe/Nicosia': 'Lefkoşa', 'Europe/Copenhagen': 'Kopenhag',
+    'Europe/Stockholm': 'Stockholm', 'Europe/Oslo': 'Oslo', 'Europe/Helsinki': 'Helsinki', 'Europe/Lisbon': 'Lizbon', 'Europe/Minsk': 'Minsk', 'Europe/Riga': 'Riga',
+    'Europe/Vilnius': 'Vilnius', 'Europe/Tallinn': 'Tallinn', 'Europe/Bratislava': 'Bratislava' };
+  const zoneCity = (tz) => ZCITY[tz] || String(tz || '').split('/').pop().replace(/_/g, ' ');
 
   const time = {
     HOUR,
     now: () => Math.floor(Date.now() / 1000),
-    floorHour: (t) => Math.floor(t / HOUR) * HOUR,
-    /** Türkiye saatine göre o günün 00:00'ı (unix sn) */
-    dayStart: (t) => Math.floor((t + TR_OFFSET) / 86400) * 86400 - TR_OFFSET,
-    hourOfDay: (t) => Math.floor(((t + TR_OFFSET) % 86400) / HOUR),
-    hm: (t) => fHM.format(t * 1000),
-    day: (t) => fDay.format(t * 1000),
-    dayShort: (t) => fDayShort.format(t * 1000),
-    weekday: (t) => fWd.format(t * 1000),
-    full: (t) => fDay.format(t * 1000) + ', ' + fHM.format(t * 1000),
-    /** "2026-12-09T14:30" (Türkiye saati) <-> unix */
-    toLocalInput: (t) => new Date((t + TR_OFFSET) * 1000).toISOString().slice(0, 16),
-    fromLocalInput: (s) => Math.floor(Date.parse(s + ':00+03:00') / 1000),
+    setZone: (tz) => { if (tz && okTz(tz)) ZONE = tz; return ZONE; },
+    zone: () => ZONE,
+    zoneCity,
+    offset,
+    /** Aynı saat ofseti mi? (sınır ötesi noktalarda "Sofya saati" etiketi için) */
+    sameZone: (t, tz) => !tz || tz === ZONE || offset(t, tz) === offset(t, ZONE),
+    floorHour: (t, tz) => { const o = offset(t, tz); return Math.floor((t + o) / HOUR) * HOUR - o; },
+    /** Seçili saat dilimine göre o günün 00:00'ı (unix sn) */
+    dayStart: (t, tz) => { const o = offset(t, tz), d = Math.floor((t + o) / 86400) * 86400; return d - offset(d - o, tz); },
+    hourOfDay: (t, tz) => Math.floor((((t + offset(t, tz)) % 86400) + 86400) % 86400 / HOUR),
+    hm: (t, tz) => fmt(tz, 'hm').format(t * 1000),
+    day: (t, tz) => fmt(tz, 'day').format(t * 1000),
+    dayShort: (t, tz) => fmt(tz, 'dayShort').format(t * 1000),
+    weekday: (t, tz) => fmt(tz, 'wd').format(t * 1000),
+    full: (t, tz) => fmt(tz, 'day').format(t * 1000) + ', ' + fmt(tz, 'hm').format(t * 1000),
+    /** "2026-12-09T14:30" (seçili saat dilimi) <-> unix */
+    toLocalInput: (t) => new Date((t + offset(t)) * 1000).toISOString().slice(0, 16),
+    fromLocalInput: (s) => {
+      const u = Date.parse(s + ':00Z') / 1000; if (!isFinite(u)) return null;
+      return u - offset(u - offset(u));
+    },
     dur: (sec) => {
       const m = Math.round(sec / 60), h = Math.floor(m / 60);
       return h ? `${h} sa ${m % 60} dk` : `${m} dk`;
@@ -125,6 +174,18 @@
     .replace(/ş/g, 's').replace(/ö/g, 'o').replace(/ç/g, 'c').replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u');
   const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   const deg = (t) => (t == null ? '–' : Math.round(t) + '°');
+  /** Nokta halka içinde mi (ışın atma) */
+  function inRing(x, y, ring) {
+    let c = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  const inPolys = (x, y, polys) => polys.some((p) => inRing(x, y, p[0]) && !p.slice(1).some((h) => inRing(x, y, h)));
+  /** İki nokta arası km (yaklaşık) */
+  const km = (lon1, lat1, lon2, lat2) => { const k = Math.cos(((lat1 + lat2) / 2) * Math.PI / 180); return Math.hypot((lon2 - lon1) * k, lat2 - lat1) * 111.2; };
 
-  window.U = { time, wx, isNight, risk, RISK_COLORS, RISK_LABELS, RISK_SHAPES, drawBadge, norm, esc, deg };
+  window.U = { time, wx, isNight, risk, RISK_COLORS, RISK_LABELS, RISK_SHAPES, drawBadge, norm, esc, deg, inRing, inPolys, km };
 })();

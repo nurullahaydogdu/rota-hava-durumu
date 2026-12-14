@@ -3,6 +3,7 @@
    - Dakikalık hız sınırlayıcı (IP başına 600 konum/dk sınırının altında kalır)
    - Bellek + IndexedDB önbelleği: 1 saat taze, 24 saate kadar "eski ama kullanılabilir"
      (eski veri hemen gösterilir, arka planda yenilenir)
+   - timezone=auto: her konumun saatleri kendi saat diliminde başlar, dilim adı kayda yazılır
    - 429: dakikalık sınırda bekleyip tekrar dener; günlük sınırda eski veriyle devam eder */
 (function () {
   const API = 'https://api.open-meteo.com/v1/forecast';
@@ -79,7 +80,7 @@
     if (st.limited === 'daily' && Date.now() < st.until) throw limitError('daily');
     const body = new URLSearchParams({
       latitude: points.map((p) => p.lat.toFixed(3)).join(','), longitude: points.map((p) => p.lon.toFixed(3)).join(','),
-      hourly: VARS.join(','), forecast_days: String(DAYS), timeformat: 'unixtime', timezone: 'Europe/Istanbul', wind_speed_unit: 'kmh',
+      hourly: VARS.join(','), forecast_days: String(DAYS), timeformat: 'unixtime', timezone: 'auto', wind_speed_unit: 'kmh',
     });
     for (let attempt = 0; ; attempt++) {
       await slot(points.length);
@@ -96,7 +97,7 @@
       st.limited = null;
       let j = await r.json(); if (!Array.isArray(j)) j = [j];
       const now = Date.now();
-      return j.map((o) => ({ t0: o.hourly.time[0], fetched: now, v: Object.fromEntries(VARS.map((k) => [k, o.hourly[k]])) }));
+      return j.map((o) => ({ t0: o.hourly.time[0], fetched: now, tz: o.timezone || null, v: Object.fromEntries(VARS.map((k) => [k, o.hourly[k]])) }));
     }
   }
 
@@ -164,7 +165,9 @@
     }
     return o;
   }
+  /** Kaydın saat dilimi (Open-Meteo timezone=auto ile her konumun kendi dilimi gelir) */
+  const tzOf = (id) => { const e = mem.get(id); return (e && e.tz) || null; };
   const lastUpdate = (ids) => { let m = 0; ids.forEach((id) => { const e = mem.get(id); if (e && e.fetched > m) m = e.fetched; }); return m; };
 
-  window.WX = { load, at, mem, DAYS, st, lastUpdate, FRESH };
+  window.WX = { load, at, mem, DAYS, st, lastUpdate, FRESH, tzOf };
 })();

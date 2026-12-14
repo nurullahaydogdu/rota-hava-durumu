@@ -112,7 +112,7 @@ svg{fill:currentColor}
 .pick{width:48px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);display:grid;place-items:center;flex:none;color:var(--acc)}
 .pick svg{width:20px;height:20px}
 .pick.on{background:var(--acc-bg);color:#fff}
-.swap{position:absolute;right:0;top:40px;width:48px;height:48px;border:0;background:none;color:var(--acc);font-size:22px}
+.swap{position:absolute;right:0;top:calc(50% - 22px);width:48px;height:48px;border:0;background:none;color:var(--acc);font-size:22px}
 .sugg{position:absolute;left:18px;right:54px;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:10;max-height:280px;overflow:auto}
 .sugg:empty{display:none}
 .sugg li{padding:12px 10px;border-radius:8px;cursor:pointer}
@@ -128,7 +128,7 @@ svg{fill:currentColor}
 .recent{margin:14px 0 0;font-size:14px;color:var(--mut);display:flex;flex-wrap:wrap;gap:6px}
 .recent:empty{display:none}
 
-#routeForm.done .ends,#routeForm.done .go{display:none}
+#routeForm.done .ends,#routeForm.done .go,#routeForm.done .addvia{display:none}
 .editbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;font-size:16px}
 #routeForm:not(.done)+#routeOut .editbar{display:none}
 
@@ -185,7 +185,7 @@ svg{fill:currentColor}
 .modal[hidden]{display:none}
 .modal .card{background:var(--bg);width:min(560px,100%);border-radius:20px 20px 0 0;padding:20px 18px calc(18px + var(--sab));max-height:90dvh;overflow:auto}
 .modal h2{margin:0 0 12px;font-size:22px;line-height:1.15}
-.opt{margin:0 0 14px}.opt>span{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.opt{margin:0 0 14px}.opt>span,.opt>label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
 .about{font-size:14px;border-top:1px solid var(--line);padding-top:10px}
 .about .muted{font-size:12px}
 .intro ol{padding-left:20px;margin:0 0 8px}.intro li{margin-bottom:8px}
@@ -214,3 +214,15 @@ svg{fill:currentColor}
   .toast{bottom:24px;left:calc(50% + 210px)}
   .modal{place-items:center}.modal .card{border-radius:20px}
 }
+
+/* Ara duraklar */
+#vias{display:contents}
+.dot.v{width:20px;height:20px;background:#7b3fe4;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;margin-left:-4px;margin-right:-4px;border-width:2px}
+.vbtn{width:36px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mut);font-size:16px;flex:none;padding:0}
+.ac.via input{min-width:0}
+.addvia{display:block;margin:2px 0 6px 18px;padding:8px 10px;border:0;background:none;color:var(--acc);font:inherit;font-weight:600;font-size:15px}
+.addvia[hidden]{display:none}
+.tl .tzl,.rhead .tzl{display:block;font-size:10px;color:var(--mut);font-weight:500;line-height:1.1}
+.rail.stop i{background:#7b3fe4!important;border-color:#7b3fe4!important}
+.sel{width:100%;min-height:44px;font:inherit;font-size:15px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:inherit}
+.cnote{margin:-4px 0 10px;font-size:13px}

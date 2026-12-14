@@ -1,16 +1,21 @@
-# Rota Hava Durumu — Android uygulaması (v1.0.3)
+# Rota Hava Durumu — Android uygulaması (v1.1.0)
 
-Türkiye için ücretsiz yol hava durumu uygulaması. Uzaktan 81 il, yaklaştıkça 973 ilçe;
-rotada her nokta oraya **varacağın saatin** havasıyla gösterilir. Reklam yok, hesap yok, sunucu yok.
+Ücretsiz yol hava durumu uygulaması. Türkiye'de uzaktan 81 il, yaklaştıkça 973 ilçe; Bulgaristan, Yunanistan ve
+Gürcistan'da da il/ilçe düzeyinde tam harita, diğer ülkelerde haritadaki şehir noktaları. Rotada her nokta oraya
+**varacağın saatin** havasıyla, o yerin yerel saatiyle gösterilir. Reklam yok, hesap yok, sunucu yok.
 
 ## Kurulum
-`RotaHavaDurumu-1.0.3.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
+`RotaHavaDurumu-1.1.0.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
 Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
 
 ## Özellikler
 - **Keşfet:** tam ekran harita, il → ilçe geçişi, 7 gün × saatlik zaman şeridi, ▶ oynat, gece/gündüz simgeleri,
   bir yere dokununca alt sayfada anlık değerler, sürüş riski ve 7 günlük grafik.
-- **Rota:** il/ilçe arama (çevrimdışı), 📍 Konumum, haritadan seçme, kalkış (Şimdi / +1 / +3 / Yarın 07:00 / Özel),
+- **Ülke:** konumdan otomatik bulunur (izin yoksa Ayarlar > Ülke'den seçilir). TR, BG, GR, GE paketli (sınırlar uygulamada,
+  gerektiğinde yüklenir); diğer ülkelerde dosyasız mod: haritadaki şehir/kasaba noktalarının havası rozetlerle, görünümde en fazla 40 nokta.
+  Saat şeridi ülkenin saat diliminde (Open-Meteo `timezone=auto`, yaz saati dahil).
+- **Rota:** il/ilçe arama (çevrimdışı; paketsiz ülkeler için Open-Meteo yer arama), 📍 Konumum, haritadan seçme,
+  **ara duraklar** (en fazla 8; ekle, sil, yukarı taşı), sınır ötesi rotada bölge adı ve yerel saat ("Sofya saati"), kalkış (Şimdi / +1 / +3 / Yarın 07:00 / Özel),
   risk renkli güzergah (kırmızı bölümler kesik çizgi), gruplanmış uyarı kartları, **en iyi kalkış saati** (48 saat) + Uygula,
   dikey yol çizelgesi, son rotalar.
 - **Ayarlar:** tema (sistem/açık/koyu, harita da koyu olur), nokta aralığı (10/20/40 km), mola (2 saatte 15/30 dk).
@@ -24,7 +29,7 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
 | Harita | MapLibre GL JS 5 + OpenFreeMap (stil sadeleştirilip uygulamaya gömülü, Türkçe adlar) |
 | Hava | Open-Meteo `best_match`, 10 değişken, POST toplu istek (200 konum), dakikalık hız sınırlayıcı, 429 yönetimi, IndexedDB (1 sa taze / 24 sa kullanılabilir) |
 | Rota | OSRM (FOSSGIS), polyline6, 1 istek/sn, yedek routing.openstreetmap.de |
-| Veri | 81 il + 973 ilçe sınırı (Overture/OSM, Kasım 2026, ODbL); il noktası = merkez ilçe |
+| Veri | TR: 81 il + 973 ilçe (Overture/OSM, ODbL) · BG/GR/GE: geoBoundaries paketleri (`tools/build-packs.py`) · ülke tespiti: Natural Earth 1:110m (`tools/build-countries.py`) |
 
 Klasörler: `www/` web uygulaması · `android/` Android projesi · `assets/` ikon ve açılış görselleri.
 Tarayıcıda deneme: `cd www && python3 -m http.server 8000` → `http://localhost:8000/?demo` (yapay veri).
@@ -46,4 +51,4 @@ Bu iki dosyayı **güvenli bir yerde yedekle**: aynı anahtar olmadan güncellem
 
 ## Lisanslar
 Hava: Open-Meteo.com (CC BY 4.0) · Harita: OpenFreeMap, OpenMapTiles, © OpenStreetMap katkıcıları ·
-Sınırlar: Overture Maps / OSM (ODbL, `www/data/LICENSE-DATA.txt`) · MapLibre GL JS (BSD-3) · Hanken Grotesk (OFL).
+Sınırlar: Overture Maps / OSM (ODbL), geoBoundaries (kamu malı, CC BY 3.0/4.0), Natural Earth (kamu malı); ayrıntılar `www/data/LICENSE-DATA.txt` · MapLibre GL JS (BSD-3) · Hanken Grotesk (OFL).
