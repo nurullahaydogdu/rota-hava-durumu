@@ -213,6 +213,7 @@
     applyMode(); renderExplore(); refreshExplore();
     if (S.route) drawRoute();
     drawEnds();
+    if (RAD.on) addRadar();
   }
   function addIlceLayers() {
     if (!ready() || map.getSource('ilce') || !SH.ilce.features.length) return;
@@ -550,6 +551,38 @@
     vis(['r-alt', 'r-case', 'r-line', 'r-dash', 'r-hl', 'r-pts', 'ends'], !ex);
   }
   $$('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  /* ---------- Yağmur radarı (RainViewer, son 2 saat; ücretsiz API: en son kare, yakınlaştırma 7'ye kadar) ---------- */
+  const RAD = { on: false, frame: null, host: null, tm: null };
+  async function radarFrame() {
+    const r = await fetch('https://api.rainviewer.com/public/weather-maps.json', { cache: 'no-store' });
+    if (!r.ok) throw new Error('Radar ' + r.status);
+    const j = await r.json(), past = j && j.radar && j.radar.past;
+    if (!past || !past.length || !/^https:\/\/[a-z0-9.-]+$/i.test(j.host || '')) throw new Error('Radar verisi yok');
+    return { host: j.host, f: past[past.length - 1] };
+  }
+  function addRadar() {
+    if (!ready() || !RAD.frame) return;
+    if (map.getLayer('radar')) map.removeLayer('radar');
+    if (map.getSource('radar')) map.removeSource('radar');
+    // 2: Universal Blue (ücretsiz API'de kalan tek renk düzeni), 1_1: yumuşatılmış, kar ayrı renkte
+    map.addSource('radar', { type: 'raster', tiles: [`${RAD.host}${RAD.frame.path}/256/{z}/{x}/{y}/2/1_1.png`], tileSize: 256, maxzoom: 7, attribution: 'Radar: RainViewer' });
+    map.addLayer({ id: 'radar', type: 'raster', source: 'radar', paint: { 'raster-opacity': 0.7, 'raster-fade-duration': 0 } }, map.getLayer('r-alt') ? 'r-alt' : firstSym);
+  }
+  async function refreshRadar() {
+    try { const x = await radarFrame(); RAD.host = x.host; RAD.frame = x.f; addRadar(); renderRadChip(); }
+    catch (e) { if (RAD.on) toast('Radar şu an alınamadı.'); }
+  }
+  function renderRadChip() {
+    const b = $('#radChip'); b.setAttribute('aria-pressed', RAD.on);
+    b.innerHTML = RAD.on && RAD.frame ? `Radar<small>${T.hm(RAD.frame.time)}</small>` : 'Radar';
+  }
+  function setRadar(on) {
+    RAD.on = on; clearInterval(RAD.tm); renderRadChip();
+    if (on) { refreshRadar(); RAD.tm = setInterval(refreshRadar, 10 * 60 * 1000); }
+    else if (ready()) { if (map.getLayer('radar')) map.removeLayer('radar'); if (map.getSource('radar')) map.removeSource('radar'); }
+  }
+  $('#radChip').addEventListener('click', () => setRadar(!RAD.on));
 
   /* Lejant */
   function renderLegend() {

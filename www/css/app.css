@@ -39,6 +39,9 @@ svg{fill:currentColor}
 .iconbtn{position:absolute;right:0;width:48px;height:52px;border:0;border-radius:14px;background:var(--bg);box-shadow:0 2px 12px rgba(0,0,0,.18);display:grid;place-items:center;color:var(--ink)}
 .iconbtn svg{width:22px;height:22px}
 .legchip{position:fixed;left:12px;top:calc(var(--sat) + 72px);z-index:4;border:0;background:var(--bg);color:var(--ink);border-radius:10px;min-height:36px;min-width:48px;padding:0 10px;font-weight:700;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.16)}
+.radchip{left:68px;min-width:0}
+.radchip[aria-pressed=true]{background:var(--acc-bg);color:#fff}
+.radchip small{font-weight:500;margin-left:4px}
 .timechip{position:fixed;right:12px;top:calc(var(--sat) + 72px);z-index:4;border:0;background:var(--bg);color:var(--ink);border-radius:999px;min-height:36px;padding:0 12px;font:inherit;font-weight:700;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.16);display:flex;align-items:center;gap:6px;white-space:nowrap}
 .timechip svg{width:16px;height:16px;fill:currentColor;flex:none}
 .timechip.future{background:var(--acc-bg);color:#fff}
@@ -221,6 +224,7 @@ svg{fill:currentColor}
   .topbar{justify-content:flex-start}
   .seg{width:400px}
   .legchip{left:auto;right:14px;top:auto;bottom:100px}
+  .radchip{right:70px;left:auto}
   .legend{left:auto;right:14px;top:auto;bottom:144px}
   .fab{bottom:28px!important}
   .maplibregl-ctrl-bottom-left{bottom:0;left:424px}

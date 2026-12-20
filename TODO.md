@@ -34,7 +34,7 @@
 - [x] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
 - [x] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
 - [x] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
-- [ ] **Yağmur radarı:** RainViewer radar katmanı (son 2 saat + kısa vadeli tahmin), aç/kapa.
+- [x] **Yağmur radarı:** RainViewer radar katmanı (en son kare, 10 dk'da bir yenilenir), aç/kapa. Ücretsiz API 2026'dan beri yalnız geçmiş 2 saat, yakınlaştırma 7.
 - [x] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
 - [ ] **İngilizce arayüz:** Dil seçimi (Türkçe/İngilizce) ve dile göre harita etiketleri.
 - [ ] **Almanya paketi:** DE için il/ilçe (ADM1/ADM2) paketi.

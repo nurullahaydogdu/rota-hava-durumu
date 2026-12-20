@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://api.met.no https://geocoding-api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tilecache.rainviewer.com; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://api.met.no https://api.rainviewer.com https://tilecache.rainviewer.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>Rota Hava Durumu</title>
 <meta name="description" content="Türkiye ve komşu ülkeler için il/ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.">
@@ -32,6 +32,7 @@
   <button class="iconbtn" id="settingsBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </div>
 <button class="legchip" id="legChip" aria-expanded="false">°C</button>
+<button class="legchip radchip" id="radChip" aria-pressed="false" aria-label="Yağmur radarı">Radar</button>
 <div class="legend" id="legend" hidden></div>
 <button class="timechip" id="timeChip" aria-live="polite"></button>
 <div class="banner" id="banner" hidden></div>
@@ -108,7 +109,7 @@
     <div class="opt"><span>Molalar</span><div class="chips" data-set="rest"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="15">2 saatte 15 dk</button><button class="chip" data-v="30">2 saatte 30 dk</button></div></div>
     <div class="about">
       <p><b>Rota Hava Durumu</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM ya da gittiğiniz ülkenin kurumları) da kontrol edin.</p>
-      <p class="muted">Hava: Open-Meteo.com (CC BY 4.0), yedek: MET Norway (CC BY 4.0) · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps (ODbL), geoBoundaries (CC BY 3.0/4.0, kamu malı), Natural Earth · Yer arama: Open-Meteo Geocoding · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
+      <p class="muted">Hava: Open-Meteo.com (CC BY 4.0), yedek: MET Norway (CC BY 4.0) · Radar: RainViewer · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps (ODbL), geoBoundaries (CC BY 3.0/4.0, kamu malı), Natural Earth · Yer arama: Open-Meteo Geocoding · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
     </div>
     <button class="go" id="setClose">Tamam</button>
   </div>

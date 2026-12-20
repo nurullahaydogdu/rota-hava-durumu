@@ -89,6 +89,7 @@
   }
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+    if (url.hostname === 'api.rainviewer.com') { const t = Math.floor(Date.now() / 600000) * 600; return json({ version: '2.0', generated: t, host: 'https://tilecache.rainviewer.com', radar: { past: [{ time: t, path: '/v2/radar/' + t }] } }); }
     if (url.hostname === 'api.met.no') { await new Promise((r) => setTimeout(r, 60)); return json(metno(+url.searchParams.get('lat'), +url.searchParams.get('lon'))); }
     // ?demo&om=down: Open-Meteo erişilemiyor (MET Norway yedeğini denemek için)
     if (url.hostname === 'api.open-meteo.com' && /[?&]om=down\b/.test(location.search) && url.pathname !== '/v1/elevation') throw new TypeError('Failed to fetch');
