@@ -16,7 +16,7 @@
 - [x] **Sınır ötesi rotalar:** Rota ülke dışına çıkarsa noktalar o ülkenin paketindeki bölge adıyla gösterilsin; paket yoksa en yakın yerleşim adıyla. Saat yerel saatle verilsin (ör. "14:30 Sofya saati").
 - [x] **Test:** Her paketli ülkede Keşfet ve rota; dosyasız modda bir ülke (ör. Almanya); ülke değiştirme; sınır ötesi rota; çevrimdışı açılış; demo veri.
 - [x] **Ara duraklar:** Rota düzenlemede başlangıç ve varış arasına durak ekle, sil, sırala (OSRM çoklu koordinat).
-- [ ] **Sürüm ve kılavuz:** Kılavuz 1.1.0 güncellendi. Kalan: imzalı 1.1.0 APK.
+- [x] **Sürüm ve kılavuz:** Kılavuz 1.1.0 güncellendi; imzalı 1.1.0 APK yayınlandı (sonra 1.2.0).
 
 ### Kararlar
 - Uygulama şimdilik **kişisel kullanım** için. Arayüz Türkçe kalacak; İngilizce bu sprintte yok.
