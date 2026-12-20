@@ -16,11 +16,23 @@
 - [x] **Sınır ötesi rotalar:** Rota ülke dışına çıkarsa noktalar o ülkenin paketindeki bölge adıyla gösterilsin; paket yoksa en yakın yerleşim adıyla. Saat yerel saatle verilsin (ör. "14:30 Sofya saati").
 - [x] **Test:** Her paketli ülkede Keşfet ve rota; dosyasız modda bir ülke (ör. Almanya); ülke değiştirme; sınır ötesi rota; çevrimdışı açılış; demo veri.
 - [x] **Ara duraklar:** Rota düzenlemede başlangıç ve varış arasına durak ekle, sil, sırala (OSRM çoklu koordinat).
-- [ ] **Sürüm ve kılavuz:** Sürüm 1.1.0'a yükseltildi, imzalı APK üretilecek. Kullanım kılavuzu PDF'i henüz güncellenmedi.
+- [ ] **Sürüm ve kılavuz:** Kılavuz 1.1.0 güncellendi. Kalan: imzalı 1.1.0 APK.
 
 ### Kararlar
 - Uygulama şimdilik **kişisel kullanım** için. Arayüz Türkçe kalacak; İngilizce bu sprintte yok.
 - Paketli ülkeler şimdilik yalnızca **TR, BG, GR, GE**. Diğer ülkeler (ör. Almanya) dosyasız modla çalışacak.
+
+## Sprint 3: Rota deneyimi
+
+### İşler
+- [ ] **Alternatif güzergahlar:** OSRM `alternatives` ile 2-3 yol al, her birinin süre ve risk skorunu yan yana göster, seçileni uygula.
+- [ ] **Kayıtlı rotalar:** Rotayı adlandırıp sabitle ("Ev → İş"); son rotalardan ayrı liste, sil/yeniden adlandır.
+- [ ] **iPhone sürümü çevrimdışı:** GitHub Pages sürümüne service worker; uygulama dosyaları ve veri paketleri önbellekten açılsın.
+- [ ] **Güneşe karşı sürüş uyarısı:** Gün doğumu/batımında güneş yol yönündeyse göz kamaşması uyarısı (rota yönü + güneş konumu).
+- [ ] **Rakım ve dağ geçidi:** Yol boyunca rakım profili; yüksek noktalarda kar/buzlanma riskini öne çıkar.
+- [ ] **Yolculuk modu:** Yola çıkınca konumu takip et, kalan yolun havasını ve varış saatlerini güncelle.
+- [ ] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
+- [ ] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
 
 ## Fikir havuzu (planlanmadı)
 - İngilizce arayüz ve dile göre harita etiketleri (`name:tr` / `name:en`); yurt dışı kullanıcı hedeflenirse
