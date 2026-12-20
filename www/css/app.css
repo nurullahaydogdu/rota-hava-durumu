@@ -152,6 +152,11 @@ svg{fill:currentColor}
 .wcard b{display:block}
 .wcard span{font-size:13px;color:var(--mut)}
 .okcard{border-left-color:var(--r0)}
+.alts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.alts button{display:grid;gap:2px;text-align:left;border-radius:12px;padding:9px 11px;background:var(--soft);border:1px solid var(--line);border-left:5px solid var(--r0);color:var(--ink);font:inherit;font-size:14px;min-height:48px;cursor:pointer}
+.alts button.on{outline:2px solid var(--acc,#1652c0);outline-offset:1px}
+.alts button span{font-size:12px;color:var(--mut)}
+.alts button .rk{color:var(--ink)}
 .heat{display:flex;gap:2px;overflow-x:auto;padding:22px 0 22px;scrollbar-width:none;position:relative}
 .heat::-webkit-scrollbar{display:none}
 .heat button{flex:none;width:24px;height:36px;border:0;border-radius:4px;position:relative;padding:0}

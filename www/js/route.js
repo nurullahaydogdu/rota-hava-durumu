@@ -1,6 +1,6 @@
 /* Rota: OSRM (FOSSGIS) güzergahı (ara duraklı), örnekleme, ilçe adı (nokta-çokgen), zaman farkında hava, risk özetleri */
 (function () {
-  const Q = '?overview=full&geometries=polyline6&annotations=duration,distance&steps=false&alternatives=false&generate_hints=false';
+  const Q = (alt) => `?overview=full&geometries=polyline6&annotations=duration,distance&steps=false&alternatives=${alt ? 3 : 'false'}&generate_hints=false`;
   const coord = (p) => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`;
   /* stops: [başlangıç, ...ara duraklar, varış] (OSRM birden çok koordinatı sırayla dolaşır) */
   const SERVERS = [
@@ -23,24 +23,28 @@
     return out;
   }
 
-  async function getRoute(stops) {
-    let last;
+  /* Rota ve (yalnız iki nokta varsa; OSRM ara duraklı alternatif üretmez) en fazla 2 alternatif. Dizi döner, ilki en hızlısı. */
+  async function getRoutes(stops) {
+    let last; const alt = stops.length === 2;
     for (const s of SERVERS) {
       const wait = 1100 - (Date.now() - lastReq); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       lastReq = Date.now();
       try {
-        const r = await fetch(s(stops) + Q);
+        const r = await fetch(s(stops) + Q(alt));
         if (r.status === 400) { const j = await r.json().catch(() => ({})); if (j.code === 'NoRoute' || j.code === 'NoSegment') throw Object.assign(new Error(stops.length > 2 ? 'Duraklardan biri karayoluyla bağlanamıyor.' : 'Bu iki nokta arasında karayolu rotası bulunamadı.'), { final: true }); }
         if (!r.ok) throw new Error(`Rota servisi ${r.status}`);
         const j = await r.json();
         if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw Object.assign(new Error('Rota bulunamadı.'), { final: true });
-        const rt = j.routes[0];
-        if (typeof rt.geometry === 'string') rt.geometry = { type: 'LineString', coordinates: decode(rt.geometry) };
-        return rt;
+        const out = j.routes.slice(0, 3);
+        out.forEach((rt) => { if (typeof rt.geometry === 'string') rt.geometry = { type: 'LineString', coordinates: decode(rt.geometry) }; });
+        // ana rotadan %40'tan fazla uzun alternatifler anlamsız
+        return out.filter((rt, i) => !i || rt.duration <= out[0].duration * 1.4);
       } catch (e) { last = e; if (e.final) throw e; }
     }
     throw new Error('Rota hesaplanamadı. ' + (navigator.onLine === false ? 'İnternet bağlantısı yok.' : 'Rota servisi yanıt vermiyor, biraz sonra tekrar deneyin.'));
   }
+
+  const getRoute = async (stops) => (await getRoutes(stops))[0];
 
   function hav(a, b) {
     const R = 6371000, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r;
@@ -175,5 +179,5 @@
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, groups, warnings, decode };
+  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, groups, warnings, decode };
 })();

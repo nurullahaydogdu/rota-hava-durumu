@@ -193,7 +193,7 @@
     const dk = isDark();
     firstSym = (map.getStyle().layers.find((l) => l.type === 'symbol') || {}).id;
     map.addSource('il', { type: 'geojson', data: SH.il });
-    ['wxil', 'wxilce', 'wxpt', 'rline', 'rpts', 'ends'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY }));
+    ['wxil', 'wxilce', 'wxpt', 'ralt', 'rline', 'rpts', 'ends'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY }));
     map.addLayer({ id: 'il-fill', type: 'fill', source: 'il', maxzoom: ZD, paint: { 'fill-color': fillColor, 'fill-opacity': dk ? 0.38 : 0.5 } }, firstSym);
     map.addLayer({ id: 'il-line', type: 'line', source: 'il', paint: { 'line-color': dk ? '#8b97a3' : '#4b5560', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 9, 1.6], 'line-opacity': 0.7 } }, firstSym);
     map.addLayer({ id: 'sel-il-line', type: 'line', source: 'il', filter: ['==', ['id'], -1], paint: { 'line-color': '#1652c0', 'line-width': 3 } });
@@ -202,6 +202,7 @@
     sym('wx-il', 'wxil', { maxzoom: ZD });
     sym('wx-ilce', 'wxilce', { minzoom: ZD });
     sym('wx-pt', 'wxpt', {}); // paketsiz ülkeler: haritadaki şehir/kasaba noktaları
+    map.addLayer({ id: 'r-alt', type: 'line', source: 'ralt', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': dk ? '#7d8893' : '#8d99a5', 'line-width': 6, 'line-opacity': 0.75 } });
     map.addLayer({ id: 'r-case', type: 'line', source: 'rline', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': dk ? '#0d0f11' : '#fff', 'line-width': 10 } });
     map.addLayer({ id: 'r-line', type: 'line', source: 'rline', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 6 } });
     map.addLayer({ id: 'r-dash', type: 'line', source: 'rline', filter: ['>=', ['get', 'lvl'], 3], paint: { 'line-color': '#4a0606', 'line-width': 2, 'line-dasharray': [1.5, 1.5] } });
@@ -489,6 +490,8 @@
     const box = [[ev.point.x - 10, ev.point.y - 10], [ev.point.x + 10, ev.point.y + 10]];
     if (S.mode === 'route') {
       const f = map.queryRenderedFeatures(box, { layers: ['r-pts', 'r-hl'] })[0];
+      const alt = !f && map.queryRenderedFeatures(box, { layers: ['r-alt'] })[0];
+      if (alt) { pickAlt(alt.properties.i); return; }
       if (f) { setHL(f.properties.i, true); if (S.sheet === 'peek') setSheet('half'); } else if (S.sheet !== 'peek') setSheet('peek');
       return;
     }
@@ -544,7 +547,7 @@
     const ex = S.mode === 'explore';
     const vis = (ids, on) => ids.forEach((id) => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
     vis(['il-fill', 'ilce-fill', 'wx-il', 'wx-ilce', 'sel-line', 'sel-il-line'], ex);
-    vis(['r-case', 'r-line', 'r-dash', 'r-hl', 'r-pts', 'ends'], !ex);
+    vis(['r-alt', 'r-case', 'r-line', 'r-dash', 'r-hl', 'r-pts', 'ends'], !ex);
   }
   $$('.seg button').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 
@@ -753,40 +756,42 @@
     const go = $('#go'); go.disabled = true; go.textContent = 'Rota hesaplanıyor…';
     try {
       await Promise.all([loadIlce().catch(() => {}), COUNTRY.loadWorld().catch(() => {})]);
-      const r = await busy(ROUTE.getRoute(stops));
-      const s = ROUTE.sample(r, SET.km);
+      const routes = await busy(ROUTE.getRoutes(stops));
+      const alts = routes.map((r) => ROUTE.sample(r, SET.km)), all = alts.flatMap((s) => s.pts);
       // geçilen paketli ülkelerin sınırlarını yükle (sınır ötesi rota)
-      s.pts.forEach((p) => { p.cc = COUNTRY.at(p.lon, p.lat); });
-      await Promise.all([...new Set(s.pts.map((p) => p.cc))].map((cc) => ensurePack(cc)));
-      s.pts.forEach((p, i) => {
-        p.i = i; p.id = `r${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
-        const d = ROUTE.whereIs(p.lon, p.lat);
-        if (d) { p.ad = d.ad; p.il = d.il; if (d.cc) p.cc = d.cc; }
-        else { const n = nearestSettlement(p.lon, p.lat); p.ad = n ? n.ad : COUNTRY.name(p.cc) || 'Yol üzerinde'; p.il = COUNTRY.name(p.cc) || ''; p.unnamed = !n; }
-        if (p.cc && p.cc !== 'TR' && d) p.il = `${d.il}, ${COUNTRY.name(p.cc)}`;
-        if (p.stop != null && vias[p.stop]) { p.ad = shortOf(vias[p.stop]); p.unnamed = false; }
+      all.forEach((p) => { p.cc = COUNTRY.at(p.lon, p.lat); });
+      await Promise.all([...new Set(all.map((p) => p.cc))].map((cc) => ensurePack(cc)));
+      alts.forEach((s) => {
+        s.pts.forEach((p, i) => {
+          p.i = i; p.id = `r${p.lat.toFixed(2)},${p.lon.toFixed(2)}`;
+          const d = ROUTE.whereIs(p.lon, p.lat);
+          if (d) { p.ad = d.ad; p.il = d.il; if (d.cc) p.cc = d.cc; }
+          else { const n = nearestSettlement(p.lon, p.lat); p.ad = n ? n.ad : COUNTRY.name(p.cc) || 'Yol üzerinde'; p.il = COUNTRY.name(p.cc) || ''; p.unnamed = !n; }
+          if (p.cc && p.cc !== 'TR' && d) p.il = `${d.il}, ${COUNTRY.name(p.cc)}`;
+          if (p.stop != null && vias[p.stop]) { p.ad = shortOf(vias[p.stop]); p.unnamed = false; }
+        });
+        s.pts[0].ad = shortOf(S.from); s.pts[s.pts.length - 1].ad = shortOf(S.to);
+        s.pts[0].unnamed = s.pts[s.pts.length - 1].unnamed = false;
       });
-      s.pts[0].ad = shortOf(S.from); s.pts[s.pts.length - 1].ad = shortOf(S.to);
-      s.pts[0].unnamed = s.pts[s.pts.length - 1].unnamed = false;
       go.textContent = 'Hava verisi alınıyor…';
       // Model çözünürlüğü ~7-11 km: 8 km içindeki ilçe merkezinin verisini paylaş (keşif önbelleğiyle ortak, daha az çağrı)
       const req = new Map();
-      s.pts.forEach((p) => {
+      all.forEach((p) => {
         const n = ROUTE.nearestIlce(p.lon, p.lat);
         if (n && n.km <= 8) { p.wid = n.id; req.set(n.id, { id: n.id, lat: n.lat, lon: n.lon }); }
         else { const la = Math.round(p.lat * 20) / 20, lo = Math.round(p.lon * 20) / 20; p.wid = `r${la.toFixed(2)},${lo.toFixed(2)}`; req.set(p.wid, { id: p.wid, lat: la, lon: lo }); }
       });
       const wx = await busy(WX.load([...req.values()]));
       if (wx.error) dataError(wx.error, computeRoute);
-      S.route = { s, wx, hl: -1, stops };
+      S.route = { s: alts[0], alts, ai: 0, wx, hl: -1, stops };
       remember(stops); renderRoute(); fitRoute(); setSheet('peek');
       // paketsiz bölgelerde adsız kalan noktalar: rota görünümünün karoları gelince en yakın yerleşimle adlandır
-      if (s.pts.some((p) => p.unnamed)) {
+      if (all.some((p) => p.unnamed)) {
         const R = S.route;
         map.once('idle', () => {
           if (S.route !== R) return;
           let ch = false;
-          s.pts.forEach((p) => { if (!p.unnamed) return; const n = nearestSettlement(p.lon, p.lat, 40); if (n) { p.ad = n.ad; p.unnamed = false; ch = true; } });
+          all.forEach((p) => { if (!p.unnamed) return; const n = nearestSettlement(p.lon, p.lat, 40); if (n) { p.ad = n.ad; p.unnamed = false; ch = true; } });
           if (ch) renderRoute();
         });
       }
@@ -813,6 +818,11 @@
     R.scan = ROUTE.scan(R.s, R.wx, T.floorHour(T.now()) + 3600, 48, opt);
     R.groups = ROUTE.groups(R.rows);
     R.warns = ROUTE.warnings(R.rows);
+    // alternatif güzergahlar: aynı kalkışla süre ve risk özeti
+    R.sums = (R.alts || [R.s]).map((a) => {
+      const rows = a === R.s ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, opt), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
+      return { sc: x.sc, worst: x.worst, sec: rows[rows.length - 1].eta - rows[0].eta, km: a.total / 1000, w };
+    });
     $('#routeForm').classList.add('done');
     drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode();
   }
@@ -824,6 +834,7 @@
       segs.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[a.lon, a.lat], ...co.slice(a.gi, b.gi), [b.lon, b.lat]] }, properties: { c: b.v ? U.RISK_COLORS[lvl] : '#9aa6b1', lvl } });
     }
     map.getSource('rline').setData({ type: 'FeatureCollection', features: segs });
+    map.getSource('ralt').setData({ type: 'FeatureCollection', features: (R.alts || []).map((a, i) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: a.coords }, properties: { i } })).filter((f) => f.properties.i !== R.ai) });
     const n = rows.length;
     map.getSource('rpts').setData({ type: 'FeatureCollection', features: rows.map((r, i) => ({
       type: 'Feature', id: i, geometry: { type: 'Point', coordinates: [r.lon, r.lat] },
@@ -859,6 +870,7 @@
       <div class="editbar"><b>${stopsTitle(R.stops)}</b><button type="button" class="chip" id="editRoute">Düzenle</button></div>
       <div class="warns">${R.warns.length ? R.warns.slice(0, 3).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : '<div class="wcard okcard"><b>● Yol boyunca önemli bir hava riski görünmüyor</b><span>Yine de yola çıkmadan önce kontrol edin.</span></div>'}</div>
+      ${altsBox()}
       ${gmapsBox()}
       ${sc.length > 1 ? `<h3 class="sec-h">En iyi kalkış saati</h3>
       <div class="heat" id="heat">${sc.map((x, k) => { const h = T.hourOfDay(x.dep); return `<button type="button" data-dep="${x.dep}" class="${x === best ? 'star' : ''} ${Math.abs(x.dep - S.dep) < 1800 ? 'cur' : ''} ${h === 0 && k ? 'dayb' : ''}" style="background:${U.RISK_COLORS[x.worst]};opacity:${x.worst ? 0.55 + 0.45 * Math.min(1, x.sc / 4) : 0.85}" aria-label="${U.esc(T.full(x.dep))} kalkış, ${U.RISK_LABELS[x.worst]}">${h % 6 === 0 ? `<em>${h === 0 ? U.esc(T.weekday(x.dep)) : String(h).padStart(2, '0')}</em>` : ''}</button>`; }).join('')}</div>
@@ -877,12 +889,29 @@
     $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); $('#from').focus(); };
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
     bindGmapsBox();
+    $$('#alts button').forEach((b) => b.addEventListener('click', () => pickAlt(+b.dataset.a)));
     $$('#heat button').forEach((b) => b.addEventListener('click', () => setDep(+b.dataset.dep, null)));
     const curB = $('#heat .cur'); if (curB) curB.scrollIntoView({ block: 'nearest', inline: 'center' });
     $$('.tl li').forEach((li) => li.addEventListener('click', () => {
       const i = +li.dataset.i, r = S.route.rows[i]; setHL(i);
       map.easeTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 8), padding: { bottom: wide() ? 0 : innerHeight * 0.5, left: wide() ? 420 : 0 } });
     }));
+  }
+  /* Alternatif güzergahlar (yalnız ara duraksız rotada): süre + risk karşılaştırması */
+  function altsBox() {
+    const R = S.route, m = R.sums;
+    if (!m || m.length < 2) return '';
+    const fast = m.reduce((b, x, i) => (x.sec < m[b].sec ? i : b), 0), safe = m.reduce((b, x, i) => (x.sc < m[b].sc - 1e-9 ? i : b), 0);
+    return `<h3 class="sec-h">Güzergahlar</h3><div class="alts" id="alts">${m.map((x, i) => {
+      const tags = [i === fast ? 'en hızlı' : `+${T.dur(x.sec - m[fast].sec)}`, i === safe && m[safe].sc < m[fast].sc - 0.05 ? 'en az riskli' : ''].filter(Boolean).join(' · ');
+      return `<button type="button" data-a="${i}" class="${i === R.ai ? 'on' : ''}" style="border-color:${U.RISK_COLORS[x.worst]}" aria-pressed="${i === R.ai}">
+        <b>${String.fromCharCode(65 + i)} · ${T.dur(x.sec)}</b><span>${Math.round(x.km)} km · ${U.esc(tags)}</span>
+        <span class="rk">${U.RISK_SHAPES[x.worst]} ${x.w ? U.esc(x.w.why) : 'Önemli risk yok'}</span></button>`; }).join('')}</div>`;
+  }
+  function pickAlt(i) {
+    const R = S.route; if (!R || !R.alts || !R.alts[i] || i === R.ai) return;
+    if (R.hl >= 0 && ready()) map.setFeatureState({ source: 'rpts', id: R.hl }, { hl: false });
+    R.ai = i; R.s = R.alts[i]; R.hl = -1; renderRoute(); fitRoute();
   }
   function setHL(i, scroll) {
     const R = S.route; if (!R) return;

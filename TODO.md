@@ -25,7 +25,7 @@
 ## Sprint 3: Rota deneyimi
 
 ### İşler
-- [ ] **Alternatif güzergahlar:** OSRM `alternatives` ile 2-3 yol al, her birinin süre ve risk skorunu yan yana göster, seçileni uygula.
+- [x] **Alternatif güzergahlar:** OSRM `alternatives` ile 2-3 yol al, her birinin süre ve risk skorunu yan yana göster, seçileni uygula.
 - [ ] **Kayıtlı rotalar:** Rotayı adlandırıp sabitle ("Ev → İş"); son rotalardan ayrı liste, sil/yeniden adlandır.
 - [ ] **iPhone sürümü çevrimdışı:** GitHub Pages sürümüne service worker; uygulama dosyaları ve veri paketleri önbellekten açılsın.
 - [ ] **Güneşe karşı sürüş uyarısı:** Gün doğumu/batımında güneş yol yönündeyse göz kamaşması uyarısı (rota yönü + güneş konumu).
@@ -33,12 +33,12 @@
 - [ ] **Yolculuk modu:** Yola çıkınca konumu takip et, kalan yolun havasını ve varış saatlerini güncelle.
 - [ ] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
 - [ ] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
+- [ ] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
+- [ ] **Yağmur radarı:** RainViewer radar katmanı (son 2 saat + kısa vadeli tahmin), aç/kapa.
+- [ ] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
+- [ ] **İngilizce arayüz:** Dil seçimi (Türkçe/İngilizce) ve dile göre harita etiketleri.
+- [ ] **Almanya paketi:** DE için il/ilçe (ADM1/ADM2) paketi.
+- [ ] **Bildirimler ve widget:** Kayıtlı rota için kalkış öncesi hava bildirimi; ana ekran widget'ı.
 
-## Fikir havuzu (planlanmadı)
-- İngilizce arayüz ve dile göre harita etiketleri (`name:tr` / `name:en`); yurt dışı kullanıcı hedeflenirse
-- Başka paketli ülkeler (ör. Almanya)
-- Yağmur radarı katmanı (RainViewer)
-- Open-Meteo erişilemezse MET Norway'e geçiş
-- Varış süresine trafik payı (%10–20)
-- Ana ekran widget'ı / bildirimler
-- Google Play için AAB ve yayın adımları
+## Ertelendi
+- Google Play ve App Store yayın süreci (AAB, mağaza kayıtları); zamanı gelince bakılacak.
