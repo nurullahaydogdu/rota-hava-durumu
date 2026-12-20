@@ -86,3 +86,25 @@ test('decode: polyline6', () => {
   assert.equal(out.length, 2);
   assert.ok(Math.abs(out[0][0] - -120.2) < 1e-6 && Math.abs(out[0][1] - 38.5) < 1e-6);
 });
+
+test('güneş: öğle vakti güneyde ve yüksek, gün batımında batıda alçak', () => {
+  // 21 Haziran 2026 ~12:10 TR (09:10 UTC), Ankara
+  const noon = U.sun(39.93, 32.85, Date.UTC(2026, 5, 21, 9, 50) / 1000);
+  assert.ok(noon.alt > 65 && Math.abs(noon.az - 180) < 20, JSON.stringify(noon));
+  // 21 Aralık 2026 ~16:30 TR (13:30 UTC): güneş batıda-güneybatıda, alçak
+  const ev = U.sun(39.93, 32.85, Date.UTC(2026, 11, 21, 13, 30) / 1000);
+  assert.ok(ev.alt > 0 && ev.alt < 10 && ev.az > 215 && ev.az < 245, JSON.stringify(ev));
+});
+
+test('göz kamaşması: batıya giderken akşam güneşi, doğuya giderken yok', () => {
+  const t = Date.UTC(2026, 11, 21, 13, 30) / 1000;
+  assert.equal(U.glare(39.93, 32.85, t, 230, 0), true);
+  assert.equal(U.glare(39.93, 32.85, t, 50, 0), false);
+  assert.equal(U.glare(39.93, 32.85, t, 230, 3), false, 'kapalı havada yok');
+  assert.equal(U.risk({ weather_code: 0, temperature_2m: 10, glare: true }).lvl, 1);
+});
+
+test('bearing: doğu 90, kuzey 0', () => {
+  assert.ok(Math.abs(ROUTE.bearing([30, 39], [31, 39]) - 89.7) < 1);
+  assert.ok(ROUTE.bearing([30, 39], [30, 40]) < 0.01);
+});

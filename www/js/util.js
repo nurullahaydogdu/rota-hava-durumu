@@ -80,15 +80,27 @@
   };
 
   /* Güneş yüksekliği (yaklaşık, NOAA): gece/gündüz simgesi için ek API değişkeni gerekmez */
-  function sunAlt(lat, lon, t) {
+  /** Güneşin yüksekliği ve azimutu (derece; azimut kuzeyden saat yönünde) */
+  function sun(lat, lon, t) {
     const d = t / 86400 - 10957.5, r = Math.PI / 180; // J2000'den gün
     const g = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d;
     const L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * r, e = (23.439 - 0.00000036 * d) * r;
     const dec = Math.asin(Math.sin(e) * Math.sin(L)), ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
-    const gmst = (18.697374558 + 24.06570982441908 * d) % 24, ha = (gmst * 15 + lon) * r - ra;
-    return Math.asin(Math.sin(lat * r) * Math.sin(dec) + Math.cos(lat * r) * Math.cos(dec) * Math.cos(ha)) / r;
+    const gmst = (18.697374558 + 24.06570982441908 * d) % 24, ha = (gmst * 15 + lon) * r - ra, la = lat * r;
+    const alt = Math.asin(Math.sin(la) * Math.sin(dec) + Math.cos(la) * Math.cos(dec) * Math.cos(ha));
+    const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(la) - Math.sin(la) * Math.cos(ha));
+    return { alt: alt / r, az: ((az / r) % 360 + 360) % 360 };
   }
+  const sunAlt = (lat, lon, t) => sun(lat, lon, t).alt;
   const isNight = (lat, lon, t) => sunAlt(lat, lon, t) < -0.83;
+  /** Güneş karşıdan mı? Alçak güneş (0–20°), yol yönüyle ±30° içinde ve gökyüzü açık/az bulutlu */
+  function glare(lat, lon, t, brg, code) {
+    if (brg == null || code == null || code > 2) return false;
+    const s = sun(lat, lon, t);
+    if (s.alt < 0.5 || s.alt > 20) return false;
+    const dd = Math.abs(((s.az - brg) % 360 + 540) % 360 - 180);
+    return dd <= 30;
+  }
 
   /* WMO hava kodları -> Türkçe etiket + simge */
   function wx(code, night) {
@@ -117,6 +129,7 @@
     const r = []; let lvl = 0;
     const add = (l, why, ic) => { r.push({ l, why, ic }); if (l > lvl) lvl = l; };
     if (!v) return { lvl: 0, reasons: r };
+    if (v.glare) add(1, 'Güneş karşıdan, göz kamaşması', '☀');
     const c = v.weather_code, T = v.temperature_2m, p = v.precipitation || 0;
     const snow = (v.snowfall || 0) > 0.05 || (c >= 71 && c <= 77) || c === 85 || c === 86;
     if (snow) add(3, 'Kar yağışı', '❄');
@@ -187,5 +200,5 @@
   /** İki nokta arası km (yaklaşık) */
   const km = (lon1, lat1, lon2, lat2) => { const k = Math.cos(((lat1 + lat2) / 2) * Math.PI / 180); return Math.hypot((lon2 - lon1) * k, lat2 - lat1) * 111.2; };
 
-  window.U = { time, wx, isNight, risk, RISK_COLORS, RISK_LABELS, RISK_SHAPES, drawBadge, norm, esc, deg, inRing, inPolys, km };
+  window.U = { time, wx, isNight, sun, glare, risk, RISK_COLORS, RISK_LABELS, RISK_SHAPES, drawBadge, norm, esc, deg, inRing, inPolys, km };
 })();

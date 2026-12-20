@@ -44,6 +44,12 @@
     throw new Error('Rota hesaplanamadı. ' + (navigator.onLine === false ? 'İnternet bağlantısı yok.' : 'Rota servisi yanıt vermiyor, biraz sonra tekrar deneyin.'));
   }
 
+  /** a→b yönü (derece, kuzeyden saat yönünde) */
+  function bearing(a, b) {
+    const r = Math.PI / 180, la1 = a[1] * r, la2 = b[1] * r, dl = (b[0] - a[0]) * r;
+    const y = Math.sin(dl) * Math.cos(la2), x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dl);
+    return ((Math.atan2(y, x) / r) % 360 + 360) % 360;
+  }
   const getRoute = async (stops) => (await getRoutes(stops))[0];
 
   function hav(a, b) {
@@ -86,6 +92,11 @@
       const p = { lon: co[i - 1][0] + (co[i][0] - co[i - 1][0]) * w, lat: co[i - 1][1] + (co[i][1] - co[i - 1][1]) * w,
         km: d / 1000, sec: T[i - 1] + (T[i] - T[i - 1]) * w, gi: i };
       if (m.stop != null) p.stop = m.stop;
+      // yol yönü (göz kamaşması için): noktanın ~1 km öncesi ve sonrası
+      let a = i - 1, b = i;
+      while (a > 0 && d - D[a] < 1000) a--;
+      while (b < n - 1 && D[b] - d < 1000) b++;
+      if (D[b] - D[a] > 200) p.brg = bearing(co[a], co[b]);
       pts.push(p);
     }
     return { pts, coords: co, total, duration: T[n - 1] };
@@ -129,7 +140,9 @@
     const rest = (opt.rest || 0) * 60, k = 1 + (opt.traffic || 0) / 100, ps = opt.pause;
     return s.pts.map((p) => {
       const eta = dep + Math.round(p.sec * k) + (rest ? Math.floor(p.sec / 7200) * rest : 0) + (ps && p.sec > ps.sec + 1 ? ps.dur : 0);
-      const e = wxMap.get(p.wid || p.id), v = WX.at(e, eta), rk = U.risk(v);
+      const e = wxMap.get(p.wid || p.id), v = WX.at(e, eta);
+      if (v && U.glare(p.lat, p.lon, eta, p.brg, v.weather_code)) v.glare = true;
+      const rk = U.risk(v);
       return Object.assign({}, p, { eta, v, rk, tz: (e && e.tz) || p.tz || null });
     });
   }
@@ -196,5 +209,5 @@
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, groups, warnings, decode };
+  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, groups, warnings, decode, bearing };
 })();
