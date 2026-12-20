@@ -3,7 +3,7 @@
    - Harita karoları ve yazı tipleri (OpenFreeMap): önbellek öncelikli, en fazla ~1500 karo
    - Hava ve rota servisleri önbelleğe alınmaz (hava verisi uygulamada IndexedDB'de tutulur)
    VERSION, tools/set-version.js ile package.json'dan güncellenir. */
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const APP = 'rhd-app-' + VERSION, TILES = 'rhd-tiles', MAX_TILES = 1500;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
