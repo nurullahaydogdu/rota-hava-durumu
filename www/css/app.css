@@ -113,7 +113,7 @@ svg{fill:currentColor}
 .pick svg{width:20px;height:20px}
 .pick.on{background:var(--acc-bg);color:#fff}
 .swap{position:absolute;right:0;top:calc(50% - 22px);width:48px;height:48px;border:0;background:none;color:var(--acc);font-size:22px}
-.sugg{position:absolute;left:18px;right:54px;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:10;max-height:280px;overflow:auto}
+.sugg{position:absolute;left:40px;right:54px;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.2);z-index:10;max-height:280px;overflow:auto}
 .sugg:empty{display:none}
 .sugg li{padding:12px 10px;border-radius:8px;cursor:pointer}
 .sugg li[aria-selected=true],.sugg li:active{background:var(--soft)}
@@ -218,6 +218,11 @@ svg{fill:currentColor}
 /* Ara duraklar */
 #vias{display:contents}
 .dot.v{width:20px;height:20px;background:#7b3fe4;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;margin-left:-4px;margin-right:-4px;border-width:2px}
+.grip{width:26px;min-height:48px;margin-right:-4px;border:0;background:none;color:var(--mut);display:grid;place-items:center;flex:none;padding:0;cursor:grab;touch-action:none}
+.grip svg{width:20px;height:20px;fill:currentColor}
+.ends.sorting .ac{transition:transform .15s}
+.ends.sorting .ac.dragging{transition:none;z-index:5;cursor:grabbing}
+.ac.dragging input{box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .vbtn{width:36px;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--mut);font-size:16px;flex:none;padding:0}
 .ac.via input{min-width:0}
 .addvia{display:block;margin:2px 0 6px 18px;padding:8px 10px;border:0;background:none;color:var(--acc);font:inherit;font-weight:600;font-size:15px}
