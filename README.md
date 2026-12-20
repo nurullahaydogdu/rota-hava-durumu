@@ -1,11 +1,11 @@
-# Rota Hava Durumu — Android uygulaması (v1.1.0)
+# Rota Hava Durumu — Android uygulaması (v1.2.0)
 
 Ücretsiz yol hava durumu uygulaması. Türkiye'de uzaktan 81 il, yaklaştıkça 973 ilçe; Bulgaristan, Yunanistan ve
 Gürcistan'da da il/ilçe düzeyinde tam harita, diğer ülkelerde haritadaki şehir noktaları. Rotada her nokta oraya
 **varacağın saatin** havasıyla, o yerin yerel saatiyle gösterilir. Reklam yok, hesap yok, sunucu yok.
 
 ## Kurulum
-`RotaHavaDurumu-1.1.0.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
+`RotaHavaDurumu-1.2.0.apk` dosyasını telefona at ve aç ("Bilinmeyen kaynaklardan yükleme" izni gerekir).
 Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
 
 ## Özellikler
