@@ -1,0 +1,88 @@
+/* Risk, zaman ve rota hesapları: node --test tests/ */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+require('./load').load('util.js', 'weather.js', 'route.js');
+
+const H = 3600;
+const T0 = Date.UTC(2026, 11, 21, 0, 0, 0) / 1000; // 21 Aralık 2026 03:00 TR
+
+/** Sabit hava, isteğe bağlı olarak [h0, h1) saatleri arasında kar */
+function series({ temp = 8, snowFrom = -1, snowTo = -1, gust = 15 } = {}) {
+  const n = 7 * 24, v = {};
+  const put = (k, f) => (v[k] = Array.from({ length: n }, (_, h) => f(h)));
+  const snow = (h) => h >= snowFrom && h < snowTo;
+  put('temperature_2m', (h) => (snow(h) ? -1 : temp));
+  put('apparent_temperature', (h) => (snow(h) ? -4 : temp));
+  put('dew_point_2m', (h) => (snow(h) ? -2 : temp - 5));
+  put('weather_code', (h) => (snow(h) ? 73 : 1));
+  put('precipitation_probability', (h) => (snow(h) ? 90 : 0));
+  put('precipitation', (h) => (snow(h) ? 1.5 : 0));
+  put('snowfall', (h) => (snow(h) ? 1 : 0));
+  put('wind_speed_10m', () => gust * 0.6);
+  put('wind_gusts_10m', () => gust);
+  put('visibility', () => 20000);
+  return { t0: T0, fetched: Date.now(), tz: 'Europe/Istanbul', v };
+}
+
+/** Düz bir rota: her 30 dakikada bir nokta, toplam 4 saat */
+function flatRoute(n = 9) {
+  return { pts: Array.from({ length: n }, (_, i) => ({ id: 'p' + i, wid: 'p' + i, ad: 'Yer ' + i, il: 'İl', lat: 39, lon: 30 + i * 0.4, sec: i * 1800, km: i * 40 })), total: (n - 1) * 40000 };
+}
+
+test('risk: kar tehlikeli, açık hava uygun', () => {
+  assert.equal(U.risk({ weather_code: 73, snowfall: 1, temperature_2m: -1 }).lvl, 3);
+  assert.equal(U.risk({ weather_code: 1, temperature_2m: 12, wind_gusts_10m: 10, visibility: 20000 }).lvl, 0);
+  assert.equal(U.risk({ weather_code: 1, temperature_2m: 12, wind_gusts_10m: 55 }).lvl, 2);
+  assert.equal(U.risk({ weather_code: 45, temperature_2m: 5, visibility: 200 }).lvl, 3);
+});
+
+test('zaman: İstanbul ofseti +3 saat ve saat biçimi', () => {
+  assert.equal(U.time.offset(T0, 'Europe/Istanbul'), 3 * H);
+  assert.equal(U.time.hm(T0 + 30 * 60, 'Europe/Istanbul'), '03:30');
+  assert.equal(U.time.offset(T0, 'Europe/Sofia'), 2 * H);
+});
+
+test('WX.at: saatler arası doğrusal ara değer', () => {
+  const e = series({ temp: 0 });
+  e.v.temperature_2m[1] = 10;
+  assert.equal(WX.at(e, T0 + 1800).temperature_2m, 5);
+  assert.equal(WX.at(e, T0 - 10), null);
+});
+
+test('evaluate: trafik payı ve tek seferlik mola varış saatini kaydırır', () => {
+  const s = flatRoute(), wx = new Map(s.pts.map((p) => [p.id, series()]));
+  const dep = T0 + 10 * H;
+  const base = ROUTE.evaluate(s, wx, dep);
+  assert.equal(base[8].eta - dep, 4 * H);
+  const tr = ROUTE.evaluate(s, wx, dep, { traffic: 20 });
+  assert.equal(tr[8].eta - dep, 4.8 * H);
+  const ps = ROUTE.evaluate(s, wx, dep, { pause: { sec: 2 * H, dur: H } });
+  assert.equal(ps[4].eta - dep, 2 * H, 'mola noktasına varış değişmez');
+  assert.equal(ps[5].eta - dep, 3.5 * H);
+});
+
+test('planBreak: yol ortasında geçici kar varsa öncesinde mola önerir', () => {
+  const s = flatRoute(), dep = T0 + 10 * H;
+  // 12:00-14:00 arası (yolun 2.-4. saatleri) yolun ikinci yarısında kar
+  const wx = new Map(s.pts.map((p, i) => [p.id, i >= 4 ? series({ snowFrom: 12, snowTo: 14 }) : series()]));
+  const rows = ROUTE.evaluate(s, wx, dep);
+  const b = ROUTE.planBreak(s, wx, dep, {}, rows);
+  assert.ok(b, 'öneri olmalı');
+  assert.ok(b.at >= 1 && b.at <= 4);
+  assert.ok(b.gain >= 0.3);
+  assert.ok(b.min >= 30 && b.min <= 180);
+});
+
+test('planBreak: risk yoksa öneri yok', () => {
+  const s = flatRoute(), wx = new Map(s.pts.map((p) => [p.id, series()]));
+  const rows = ROUTE.evaluate(s, wx, T0 + 10 * H);
+  assert.equal(ROUTE.planBreak(s, wx, T0 + 10 * H, {}, rows), null);
+});
+
+test('decode: polyline6', () => {
+  // (38.5, -120.2), (40.7, -120.95) → precision 6
+  const enc = '_izlhA~rlgdF_{geC~ywl@';
+  const out = ROUTE.decode(enc);
+  assert.equal(out.length, 2);
+  assert.ok(Math.abs(out[0][0] - -120.2) < 1e-6 && Math.abs(out[0][1] - 38.5) < 1e-6);
+});

@@ -31,9 +31,9 @@
 - [ ] **Güneşe karşı sürüş uyarısı:** Gün doğumu/batımında güneş yol yönündeyse göz kamaşması uyarısı (rota yönü + güneş konumu).
 - [ ] **Rakım ve dağ geçidi:** Yol boyunca rakım profili; yüksek noktalarda kar/buzlanma riskini öne çıkar.
 - [ ] **Yolculuk modu:** Yola çıkınca konumu takip et, kalan yolun havasını ve varış saatlerini güncelle.
-- [ ] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
+- [x] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
 - [ ] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
-- [ ] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
+- [x] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
 - [ ] **Yağmur radarı:** RainViewer radar katmanı (son 2 saat + kısa vadeli tahmin), aç/kapa.
 - [ ] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
 - [ ] **İngilizce arayüz:** Dil seçimi (Türkçe/İngilizce) ve dile göre harita etiketleri.

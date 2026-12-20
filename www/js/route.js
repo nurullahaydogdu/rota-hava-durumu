@@ -123,11 +123,12 @@
     return null;
   }
 
-  /** Kalkış anına göre her noktanın varış saati, hava ve riski. opt.rest: her 2 saatte mola dakikası */
+  /** Kalkış anına göre her noktanın varış saati, hava ve riski.
+   *  opt.rest: her 2 saatte mola dakikası · opt.traffic: sürüş süresine % pay · opt.pause: {sec, dur} o noktada tek seferlik mola */
   function evaluate(s, wxMap, dep, opt = {}) {
-    const rest = (opt.rest || 0) * 60;
+    const rest = (opt.rest || 0) * 60, k = 1 + (opt.traffic || 0) / 100, ps = opt.pause;
     return s.pts.map((p) => {
-      const eta = dep + p.sec + (rest ? Math.floor(p.sec / 7200) * rest : 0);
+      const eta = dep + Math.round(p.sec * k) + (rest ? Math.floor(p.sec / 7200) * rest : 0) + (ps && p.sec > ps.sec + 1 ? ps.dur : 0);
       const e = wxMap.get(p.wid || p.id), v = WX.at(e, eta), rk = U.risk(v);
       return Object.assign({}, p, { eta, v, rk, tz: (e && e.tz) || p.tz || null });
     });
@@ -150,6 +151,22 @@
       out.push(Object.assign({ dep }, r));
     }
     return out;
+  }
+  /** Mola planlayıcı: ilk riskli bölümden hemen önceki yerleşimde 30 dk–3 sa beklemek riski belirgin azaltıyor mu? */
+  function planBreak(s, wxMap, dep, opt, rows) {
+    const cur = score(rows).sc, fi = rows.findIndex((r) => r.rk.lvl >= 2);
+    if (cur < 0.2 || fi < 2) return null;
+    let at = fi - 1;
+    while (at > 1 && rows[at].unnamed) at--;
+    if (rows[at].sec < 1200) return null; // yolun başında: kalkışı ertelemek daha doğru (en iyi kalkış saati)
+    let best = null;
+    for (const m of [30, 60, 90, 120, 180]) {
+      const r2 = evaluate(s, wxMap, dep, Object.assign({}, opt, { pause: { sec: rows[at].sec, dur: m * 60 } })), x = score(r2);
+      if (x.missing > r2.length / 3) break;
+      if (!best || x.sc < best.sc - 0.05) best = { min: m, sc: x.sc, worst: x.worst };
+    }
+    if (!best || best.sc > cur * 0.7) return null;
+    return { at, sec: rows[at].sec, ad: rows[at].ad, min: best.min, gain: 1 - best.sc / cur, worst: best.worst };
   }
   /** Aynı ilçede art arda gelen noktaları tek satırda topla */
   function groups(rows) {
@@ -179,5 +196,5 @@
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, groups, warnings, decode };
+  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, groups, warnings, decode };
 })();

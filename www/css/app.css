@@ -172,6 +172,7 @@ svg{fill:currentColor}
 .heatlbl{height:20px}
 .bestbox{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:6px;font-size:15px}
 .bestbox p{margin:0;flex:1}
+.brkm{color:var(--acc)!important;font-weight:600}
 .bestbox .btn{min-height:44px;flex:none;background:var(--acc-bg);color:#fff;border:0}
 .tl{list-style:none;margin:0;padding:0}
 .tl li{display:grid;grid-template-columns:52px 18px minmax(0,1fr) auto;gap:0 8px;align-items:start;padding:8px 0;cursor:pointer;border-radius:10px}

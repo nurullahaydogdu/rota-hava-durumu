@@ -8,7 +8,7 @@
   const DEMO = /[?&]demo\b/.test(location.search);
 
   /* ---------- Ayarlar ---------- */
-  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, gmaps: -1 }, N.store.get('settings', {}));
+  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, gmaps: -1, traffic: 0 }, N.store.get('settings', {}));
   const saveSet = () => N.store.set('settings', SET);
   const mqDark = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => SET.theme === 'dark' || (SET.theme === 'system' && mqDark.matches);
@@ -712,7 +712,7 @@
 
   /* Kalkış */
   function setDep(t, key) {
-    S.dep = t; S.depKey = key || null;
+    S.dep = t; S.depKey = key || null; if (S.route) S.route.pause = null;
     $('#dep').value = T.toLocalInput(t);
     $$('#depChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.dep === key || (b.id === 'depCustom' && !key)));
     $('#depCustom').firstChild.textContent = key ? 'Özel…' : T.full(t);
@@ -837,19 +837,20 @@
   }
   function renderRoute() {
     const R = S.route; if (!R) return;
-    const opt = { rest: SET.rest };
-    R.rows = ROUTE.evaluate(R.s, R.wx, S.dep, opt);
+    const opt = { rest: SET.rest, traffic: SET.traffic };
+    R.rows = ROUTE.evaluate(R.s, R.wx, S.dep, R.pause ? Object.assign({ pause: R.pause }, opt) : opt);
     R.rows.forEach((r) => {
       const w = U.wx(r.v && r.v.weather_code, U.isNight(r.lat, r.lon, r.eta));
       r.w = w; r.icon = `b|${w.e}|${U.deg(r.v && r.v.temperature_2m)}|${String(r.ad).replace(/\|/g, '/')}|${U.RISK_COLORS[r.rk.lvl]}|${T.hm(r.eta, r.tz)}`;
     });
     R.sc = ROUTE.score(R.rows);
     R.scan = ROUTE.scan(R.s, R.wx, T.floorHour(T.now()) + 3600, 48, opt);
+    R.brk = R.pause ? null : ROUTE.planBreak(R.s, R.wx, S.dep, opt, R.rows);
     R.groups = ROUTE.groups(R.rows);
     R.warns = ROUTE.warnings(R.rows);
     // alternatif güzergahlar: aynı kalkışla süre ve risk özeti
     R.sums = (R.alts || [R.s]).map((a) => {
-      const rows = a === R.s ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, opt), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
+      const rows = a === R.s && !R.pause ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, opt), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
       return { sc: x.sc, worst: x.worst, sec: rows[rows.length - 1].eta - rows[0].eta, km: a.total / 1000, w };
     });
     $('#routeForm').classList.add('done');
@@ -884,7 +885,7 @@
     el.innerHTML = `<div class="rpeek">
       <div class="rhead"><span><b>${T.hm(rows[0].eta, rows[0].tz)}</b> ${U.esc(shortOf(R.stops[0]))}</span><span><b>${T.hm(last.eta, last.tz)}</b> ${U.esc(shortOf(R.stops[R.stops.length - 1]))}${tzName(last.eta, last.tz) ? ` <small class="tzl">${U.esc(tzName(last.eta, last.tz))}</small>` : ''}</span></div>
       <div class="strip" aria-hidden="true">${rows.slice(1).map((r, k) => `<i style="flex:${Math.max(1, r.sec - rows[k].sec)};background:${r.v ? U.RISK_COLORS[Math.max(r.rk.lvl, rows[k].rk.lvl)] : '#9aa6b1'}"></i>`).join('')}</div>
-      <div class="rsum"><span>${Math.round(R.s.total / 1000)} km · ${T.dur(last.sec)} · ${U.esc(T.weekday(rows[0].eta))}</span>${w ? `<span class="w">${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}, ${U.esc(w.from)} ${T.hm(w.t0, w.tz)}</span>` : '<span class="w">● Önemli risk yok</span>'}</div>
+      <div class="rsum"><span>${Math.round(R.s.total / 1000)} km · ${T.dur(last.eta - rows[0].eta)} · ${U.esc(T.weekday(rows[0].eta))}</span>${w ? `<span class="w">${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}, ${U.esc(w.from)} ${T.hm(w.t0, w.tz)}</span>` : '<span class="w">● Önemli risk yok</span>'}</div>
     </div>`;
   }
   function renderRouteBody() {
@@ -905,6 +906,7 @@
       ${sc.length > 1 ? `<h3 class="sec-h">En iyi kalkış saati</h3>
       <div class="heat" id="heat">${sc.map((x, k) => { const h = T.hourOfDay(x.dep); return `<button type="button" data-dep="${x.dep}" class="${x === best ? 'star' : ''} ${Math.abs(x.dep - S.dep) < 1800 ? 'cur' : ''} ${h === 0 && k ? 'dayb' : ''}" style="background:${U.RISK_COLORS[x.worst]};opacity:${x.worst ? 0.55 + 0.45 * Math.min(1, x.sc / 4) : 0.85}" aria-label="${U.esc(T.full(x.dep))} kalkış, ${U.RISK_LABELS[x.worst]}">${h % 6 === 0 ? `<em>${h === 0 ? U.esc(T.weekday(x.dep)) : String(h).padStart(2, '0')}</em>` : ''}</button>`; }).join('')}</div>
       ${bestTxt}` : ''}
+      ${breakBox()}
       <h3 class="sec-h">Yol çizelgesi</h3>
       <ol class="tl">${R.groups.map((g) => {
         const r = g.rep, v = r.v, c = v ? U.RISK_COLORS[g.lvl] : '#9aa6b1';
@@ -914,18 +916,28 @@
           <span class="nm">${U.esc(r.ad)}<small>${U.esc(r.il)} · ${Math.round(r.km)} km</small></span>
           <span class="wx">${v ? `${r.w.e} ${U.deg(v.temperature_2m)}<small>%${Math.round(v.precipitation_probability || 0)} · ${Math.round(v.wind_gusts_10m || 0)} km/s</small>` : '<small>Tahmin yok</small>'}</span>
           ${g.lvl > 0 ? `<span class="more"><b>${U.RISK_SHAPES[g.lvl]} ${U.esc(g.reasons.join(', '))}</b></span>` : v ? `<span class="more">${U.esc(r.w.t)}</span>` : ''}
+          ${R.pause && g.idx.includes(R.pause.at) ? `<span class="more brkm">☕ ${durTxt(R.pause.dur / 60)} mola</span>` : ''}
         </li>`; }).join('')}</ol>
-      <p class="note">Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle${R.stops.length > 2 ? '; ara duraklarda bekleme süresi eklenmez' : ''}${SET.rest ? `, her 2 saatte ${SET.rest} dk mola dahil` : ', mola hariç'}. Noktalar ~${SET.km} km aralıklı.${missing ? ` ${missing} nokta 7 günlük tahmin süresinin dışında.` : ''}</p>`;
+      <p class="note">Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle${R.stops.length > 2 ? '; ara duraklarda bekleme süresi eklenmez' : ''}${SET.rest ? `, her 2 saatte ${SET.rest} dk mola dahil` : R.pause ? '' : ', mola hariç'}${SET.traffic ? `, sürüşe %${SET.traffic} trafik payı eklendi` : ''}. Noktalar ~${SET.km} km aralıklı.${missing ? ` ${missing} nokta 7 günlük tahmin süresinin dışında.` : ''}</p>`;
     $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); $('#from').focus(); };
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
     bindGmapsBox(); bindSaveBar();
     $$('#alts button').forEach((b) => b.addEventListener('click', () => pickAlt(+b.dataset.a)));
+    const bk = $('#brkBtn'); if (bk) bk.onclick = () => { const R2 = S.route; R2.pause = R2.pause ? null : { sec: R2.brk.sec, dur: R2.brk.min * 60, at: R2.brk.at, ad: R2.brk.ad }; renderRoute(); };
     $$('#heat button').forEach((b) => b.addEventListener('click', () => setDep(+b.dataset.dep, null)));
     const curB = $('#heat .cur'); if (curB) curB.scrollIntoView({ block: 'nearest', inline: 'center' });
     $$('.tl li').forEach((li) => li.addEventListener('click', () => {
       const i = +li.dataset.i, r = S.route.rows[i]; setHL(i);
       map.easeTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 8), padding: { bottom: wide() ? 0 : innerHeight * 0.5, left: wide() ? 420 : 0 } });
     }));
+  }
+  /* Mola önerisi: riskli bölümden önce beklemek */
+  const durTxt = (m) => (m < 60 ? `${m} dk` : m % 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m / 60} sa`);
+  function breakBox() {
+    const R = S.route, p = R.pause, b = R.brk;
+    if (p) return `<div class="bestbox brk"><p>☕ <b>${U.esc(p.ad)}</b> civarında ${durTxt(p.dur / 60)} mola planlandı; saatler buna göre.</p><button class="btn" id="brkBtn">Kaldır</button></div>`;
+    if (!b) return '';
+    return `<h3 class="sec-h">Mola önerisi</h3><div class="bestbox brk"><p>☕ <b>${U.esc(b.ad)}</b> civarında ${durTxt(b.min)} mola verirsen risk %${Math.round(b.gain * 100)} azalır${b.worst < 2 ? ', riskli bölüm geçmiş olur' : ''}.</p><button class="btn" id="brkBtn">Uygula</button></div>`;
   }
   /* Alternatif güzergahlar (yalnız ara duraksız rotada): süre + risk karşılaştırması */
   function altsBox() {
@@ -941,7 +953,7 @@
   function pickAlt(i) {
     const R = S.route; if (!R || !R.alts || !R.alts[i] || i === R.ai) return;
     if (R.hl >= 0 && ready()) map.setFeatureState({ source: 'rpts', id: R.hl }, { hl: false });
-    R.ai = i; R.s = R.alts[i]; R.hl = -1; renderRoute(); fitRoute();
+    R.ai = i; R.s = R.alts[i]; R.hl = -1; R.pause = null; renderRoute(); fitRoute();
   }
   function setHL(i, scroll) {
     const R = S.route; if (!R) return;
@@ -1130,7 +1142,7 @@
     const k = b.parentElement.dataset.set, old = SET[k];
     SET[k] = k === 'theme' ? b.dataset.v : +b.dataset.v; saveSet(); renderSettings();
     if (k === 'theme') setTheme();
-    if ((k === 'rest' || k === 'gmaps') && S.route) renderRoute();
+    if ((k === 'rest' || k === 'gmaps' || k === 'traffic') && S.route) renderRoute();
     if (k === 'km' && S.route && old !== SET.km) computeRoute();
   }));
   if (!N.store.get('introDone', false) && !DEMO) $('#intro').hidden = false;
