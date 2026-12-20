@@ -6,7 +6,7 @@
     if (!isNative) return null;
     try { return (C.Plugins && C.Plugins[name]) || (C.registerPlugin && C.registerPlugin(name)) || null; } catch (e) { return null; }
   };
-  const App = plug('App'), Geo = plug('Geolocation'), Bar = plug('SystemBars'), Splash = plug('SplashScreen');
+  const App = plug('App'), Geo = plug('Geolocation'), Bar = plug('SystemBars'), Splash = plug('SplashScreen'), GM = plug('GoogleMaps');
 
   /** Konum: {lat, lon} ya da hata fırlatır. İzin reddi -> err.denied = true.
       opt.ask === false: izin yoksa sormadan hata (açılışta sessiz ülke tespiti için) */
@@ -47,10 +47,28 @@
   function ready() { if (Splash) Splash.hide().catch(() => {}); }
   function onResume(cb) { if (App) App.addListener('resume', cb); else document.addEventListener('visibilitychange', () => { if (!document.hidden) cb(); }); }
 
+  /* Google Maps: paylaşımla gelen metin, kısa bağlantıyı açma, rotayı Google Maps'te açma */
+  /** cb(text): uygulama Google Maps'ten "Paylaş" ile açıldığında (Android) çağrılır */
+  function onShared(cb) {
+    if (!GM) return;
+    const take = () => GM.takeShared().then((r) => { if (r && r.text) cb(r.text); }).catch(() => {});
+    GM.addListener('shared', take); take();
+  }
+  /** maps.app.goo.gl kısa bağlantısını uzun adrese çevirir. Tarayıcıda (CORS) mümkün değil: null döner. */
+  async function expandUrl(url) {
+    if (!GM) return null;
+    const r = await GM.expand({ url }); return (r && r.url) || null;
+  }
+  function openUrl(url) {
+    if (GM) return GM.open({ url }).catch(() => { window.open(url, '_blank'); });
+    window.open(url, '_blank', 'noopener');
+    return Promise.resolve();
+  }
+
   const store = {
     get(k, d) { try { const v = localStorage.getItem('yh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('yh.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } },
   };
 
-  window.NATIVE = { isNative, locate, onBack, theme, ready, onResume, store };
+  window.NATIVE = { isNative, locate, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl };
 })();

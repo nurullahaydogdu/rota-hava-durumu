@@ -8,7 +8,7 @@
   const DEMO = /[?&]demo\b/.test(location.search);
 
   /* ---------- Ayarlar ---------- */
-  const SET = Object.assign({ theme: 'system', km: 20, rest: 0 }, N.store.get('settings', {}));
+  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, gmaps: -1 }, N.store.get('settings', {}));
   const saveSet = () => N.store.set('settings', SET);
   const mqDark = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => SET.theme === 'dark' || (SET.theme === 'system' && mqDark.matches);
@@ -821,6 +821,7 @@
       <div class="editbar"><b>${stopsTitle(R.stops)}</b><button type="button" class="chip" id="editRoute">Düzenle</button></div>
       <div class="warns">${R.warns.length ? R.warns.slice(0, 3).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : '<div class="wcard okcard"><b>● Yol boyunca önemli bir hava riski görünmüyor</b><span>Yine de yola çıkmadan önce kontrol edin.</span></div>'}</div>
+      ${gmapsBox()}
       ${sc.length > 1 ? `<h3 class="sec-h">En iyi kalkış saati</h3>
       <div class="heat" id="heat">${sc.map((x, k) => { const h = T.hourOfDay(x.dep); return `<button type="button" data-dep="${x.dep}" class="${x === best ? 'star' : ''} ${Math.abs(x.dep - S.dep) < 1800 ? 'cur' : ''} ${h === 0 && k ? 'dayb' : ''}" style="background:${U.RISK_COLORS[x.worst]};opacity:${x.worst ? 0.55 + 0.45 * Math.min(1, x.sc / 4) : 0.85}" aria-label="${U.esc(T.full(x.dep))} kalkış, ${U.RISK_LABELS[x.worst]}">${h % 6 === 0 ? `<em>${h === 0 ? U.esc(T.weekday(x.dep)) : String(h).padStart(2, '0')}</em>` : ''}</button>`; }).join('')}</div>
       ${bestTxt}` : ''}
@@ -837,6 +838,7 @@
       <p class="note">Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle${R.stops.length > 2 ? '; ara duraklarda bekleme süresi eklenmez' : ''}${SET.rest ? `, her 2 saatte ${SET.rest} dk mola dahil` : ', mola hariç'}. Noktalar ~${SET.km} km aralıklı.${missing ? ` ${missing} nokta 7 günlük tahmin süresinin dışında.` : ''}</p>`;
     $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); $('#from').focus(); };
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
+    bindGmapsBox();
     $$('#heat button').forEach((b) => b.addEventListener('click', () => setDep(+b.dataset.dep, null)));
     const curB = $('#heat .cur'); if (curB) curB.scrollIntoView({ block: 'nearest', inline: 'center' });
     $$('.tl li').forEach((li) => li.addEventListener('click', () => {
@@ -851,6 +853,119 @@
     const g = R.groups.find((x) => x.idx.includes(i));
     $$('.tl li').forEach((li) => { const on = g && +li.dataset.i === g.rep.i; li.classList.toggle('hl', on); if (on && scroll) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   }
+
+  /* ---------- Google Maps: trafik için rotayı açma, paylaşılan rotayı içe aktarma ---------- */
+  // SET.gmaps: -1 sorulmadı, 1 kullan, 0 kullanma. Google'dan veri okunmaz; trafik Google Maps'te görülür.
+  function gmapsBox() {
+    if (SET.gmaps === 0) return '';
+    if (SET.gmaps !== 1) return `<div class="gmbox ask" id="gmAsk"><p><b>Trafik durumunu da görmek ister misin?</b>
+      Bu rotayı ara duraklarıyla birlikte Google Maps'te açabilirim; canlı trafik ve trafikli varış süresi orada görünür. Rota yalnızca sen düğmeye dokunduğunda Google Maps'e gider.</p>
+      <div class="row-btns"><button type="button" class="btn pri" data-gm="1">Evet, Google Maps kullan</button><button type="button" class="btn" data-gm="0">Hayır</button></div></div>`;
+    const R = S.route, n = R ? R.stops.length - 2 : 0;
+    return `<div class="gmbox"><button type="button" class="btn gmopen" id="gmOpen">${GM_ICON}<span>Google Maps'te aç<small>Canlı trafik${n > 0 ? ` · ${n} ara durakla` : ''}</small></span></button></div>`;
+  }
+  const GM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
+  function bindGmapsBox() {
+    $$('#gmAsk [data-gm]').forEach((b) => b.addEventListener('click', () => {
+      SET.gmaps = +b.dataset.gm; saveSet(); renderRouteBody();
+      if (SET.gmaps === 0) toast('Tamam. İstersen Ayarlar\'dan açabilirsin.');
+    }));
+    const o = $('#gmOpen'); if (o) o.onclick = openInGmaps;
+  }
+  function openInGmaps() {
+    const R = S.route; if (!R) return;
+    if (R.stops.length - 2 > 9) toast('Google Maps en fazla 9 ara durak gösterebilir.');
+    N.openUrl(GMAPS.dirUrl(R.stops));
+  }
+
+  /** Google Maps'ten paylaşılan ya da yapıştırılan bağlantıdaki rotayı forma aktarır ve hesaplar */
+  let importing = false;
+  async function importGmaps(text) {
+    if (importing) return; importing = true;
+    try {
+      setMode('route'); $('#routeForm').classList.remove('done');
+      let url = GMAPS.findUrl(text);
+      if (!url) { toast('Metinde Google Maps bağlantısı bulunamadı.', { err: true }); return; }
+      toast('Google Maps rotası okunuyor…');
+      if (GMAPS.isShort(url)) {
+        const long = await busy(N.expandUrl(url)).catch(() => null);
+        if (!long) {
+          toast(N.isNative ? 'Bağlantı açılamadı. İnternet bağlantınızı kontrol edin.' : 'Kısa bağlantı (maps.app.goo.gl) tarayıcı sürümünde açılamıyor. Bağlantıyı Safari\'de açın, adres çubuğundaki uzun adresi kopyalayıp buraya yapıştırın.', { err: true });
+          return;
+        }
+        url = long;
+      }
+      const r = GMAPS.parse(url);
+      if (!r || r.stops.length < 2) { toast('Bu bağlantıdan rota okunamadı.', { err: true }); return; }
+      // Tek yer paylaşıldıysa ve adı bağlantıda yoksa, paylaşım metninin ilk satırı yerin adıdır
+      const last = r.stops[r.stops.length - 1], first = String(text).split('\n')[0].trim();
+      if (!r.dir && !last.name && first && !/https?:/i.test(first)) last.name = first.slice(0, 80);
+      await loadAllPacks().catch(() => {});
+      const out = [];
+      for (let i = 0; i < r.stops.length; i++) {
+        const st = r.stops[i];
+        if (st.here) {
+          if (i > 0) continue; // ara durakta "konumum" anlamsız
+          try { const { pos, d } = await myLocation(); out.push({ id: 'gps', ad: 'Konumum', il: d.il ? `${d.ad}, ${d.il}` : d.ad, lon: pos.lon, lat: pos.lat, kind: 'gps', cc: d.cc }); }
+          catch (e) { out.push(null); }
+          continue;
+        }
+        const p = await stopFromGmaps(st);
+        if (!p) { toast(`"${String(st.name || '').slice(0, 40)}" haritada bulunamadı.`, { err: true }); return; }
+        out.push(p);
+      }
+      $('#gmPaste').hidden = true;
+      let via = out.slice(1, -1);
+      if (via.length > MAX_VIA) { toast(`Rotada ${via.length} ara durak var; ilk ${MAX_VIA} tanesi alındı.`); via = via.slice(0, MAX_VIA); }
+      S.via = via; renderVias();
+      S.from = S.to = null; $('#from').value = $('#to').value = '';
+      if (out[0]) setEnd('from', out[0]);
+      setEnd('to', out[out.length - 1]);
+      if (!S.from) { setSheet('full'); toast('Varış Google Maps\'ten alındı. Başlangıcı seçin.'); $('#from').focus(); return; }
+      $('#toast').hidden = true;
+      await computeRoute();
+    } finally { importing = false; }
+  }
+  /** Google Maps durağı -> uygulama durağı. Koordinatı yoksa adıyla aranır. */
+  async function stopFromGmaps(st) {
+    const parts = String(st.name || '').split(',').map((x) => x.trim()).filter(Boolean);
+    let lat = st.lat, lon = st.lon;
+    if (lat == null) {
+      // önce yerel il/ilçe listesi (tam ad eşleşmesi), sonra çevrimiçi yer arama
+      const tryNames = [parts[0], parts[parts.length - 1], (parts[parts.length - 1] || '').split('/')[0]].filter(Boolean);
+      for (const nm of tryNames) {
+        const k = U.norm(nm.replace(/^\d{5}\s*/, '')), loc = search(nm).find((x) => U.norm(x.ad) === k);
+        const g = loc ? null : (await geoSearch(nm.replace(/^\d{5}\s*/, '')))[0];
+        const hit = loc || g;
+        if (hit) { lat = hit.lat; lon = hit.lon; break; }
+      }
+      if (lat == null) return null;
+    }
+    const d = await nameAt(lon, lat);
+    const ad = (parts[0] || d.ad).slice(0, 60);
+    const k = U.norm(ad), il = k === U.norm(d.il || '') ? '' : k === U.norm(d.ad) ? d.il : [d.ad, d.il].filter(Boolean).join(', ');
+    return { id: `gm${(+lat).toFixed(4)},${(+lon).toFixed(4)}`, ad, il, lon: +(+lon).toFixed(5), lat: +(+lat).toFixed(5), kind: 'geo', cc: d.cc || null };
+  }
+  // Yapıştırma (iPhone ve elle kullanım)
+  $('#gmPasteBtn').addEventListener('click', async () => {
+    const box = $('#gmPaste'); box.hidden = !box.hidden;
+    if (box.hidden) return;
+    const inp = $('#gmUrl'); inp.value = '';
+    try { if (navigator.clipboard && navigator.clipboard.readText) { const t = await navigator.clipboard.readText(); if (GMAPS.findUrl(t)) inp.value = t.trim(); } } catch (e) { /* izin yok: elle yapıştırılır */ }
+    inp.focus();
+  });
+  $('#gmGo').addEventListener('click', () => { const v = $('#gmUrl').value.trim(); if (v) importGmaps(v); else $('#gmUrl').focus(); });
+  $('#gmUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#gmGo').click(); } });
+  // Android: Google Maps > Paylaş > Rota Hava Durumu
+  N.onShared((t) => importGmaps(t));
+  // Tarayıcı/PWA paylaşım hedefi (manifest share_target): ?st=başlık&sx=metin&su=bağlantı
+  (() => {
+    const q = new URLSearchParams(location.search), t = ['st', 'sx', 'su'].map((k) => q.get(k)).filter(Boolean).join('\n');
+    if (!t) return;
+    ['st', 'sx', 'su'].forEach((k) => q.delete(k));
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    setTimeout(() => importGmaps(t), 300);
+  })();
 
   /* ---------- Ülke: tespit ve seçim ---------- */
   /** Saat dilimini değiştirir; zaman şeridi ve kalkış yeniden kurulur */
@@ -918,7 +1033,7 @@
     const k = b.parentElement.dataset.set, old = SET[k];
     SET[k] = k === 'theme' ? b.dataset.v : +b.dataset.v; saveSet(); renderSettings();
     if (k === 'theme') setTheme();
-    if (k === 'rest' && S.route) renderRoute();
+    if ((k === 'rest' || k === 'gmaps') && S.route) renderRoute();
     if (k === 'km' && S.route && old !== SET.km) computeRoute();
   }));
   if (!N.store.get('introDone', false) && !DEMO) $('#intro').hidden = false;
@@ -929,6 +1044,7 @@
   /* ---------- Android geri tuşu ---------- */
   N.onBack(() => {
     if (!$('#settings').hidden) { $('#settings').hidden = true; return true; }
+    if (!$('#gmPaste').hidden) { $('#gmPaste').hidden = true; return true; }
     if (!$('#intro').hidden) { introDone(); return true; }
     for (const w of Object.keys(sugg)) if (sugg[w].open()) { sugg[w].close(); document.activeElement.blur(); return true; }
     if (S.picking) { setPicking(null); setSheet('half'); return true; }

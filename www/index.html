@@ -70,6 +70,12 @@
           <button type="button" id="swap" class="swap" aria-label="Yönü değiştir">⇅</button>
         </div>
         <button type="button" class="addvia" id="addVia">＋ Ara durak ekle</button>
+        <button type="button" class="addvia gmpaste" id="gmPasteBtn">Google Maps rotasını yapıştır</button>
+        <div class="gmrow" id="gmPaste" hidden>
+          <input id="gmUrl" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" aria-label="Google Maps bağlantısı">
+          <button type="button" class="btn pri" id="gmGo">Aktar</button>
+          <p class="muted">Google Maps'te rotayı açın, <b>Paylaş → Bağlantıyı kopyala</b> deyin ve buraya yapıştırın.</p>
+        </div>
         <div class="deprow">
           <span class="lbl">Kalkış</span>
           <div class="chips" id="depChips">
@@ -96,6 +102,7 @@
     <p class="muted cnote" id="countryNote"></p>
     <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
     <div class="opt"><span>Rota nokta aralığı</span><div class="chips" data-set="km"><button class="chip" data-v="10">10 km</button><button class="chip" data-v="20">20 km</button><button class="chip" data-v="40">40 km</button></div></div>
+    <div class="opt"><span>Trafik için Google Maps</span><div class="chips" data-set="gmaps"><button class="chip" data-v="-1">Her rotada sor</button><button class="chip" data-v="1">Kullan</button><button class="chip" data-v="0">Kullanma</button></div><p class="muted cnote">Açıkken rota sonucunda "Google Maps'te aç" düğmesi çıkar; canlı trafik Google Maps'te görünür. Uygulama Google'a kendiliğinden veri göndermez.</p></div>
     <div class="opt"><span>Molalar</span><div class="chips" data-set="rest"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="15">2 saatte 15 dk</button><button class="chip" data-v="30">2 saatte 30 dk</button></div></div>
     <div class="about">
       <p><b>Rota Hava Durumu</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM ya da gittiğiniz ülkenin kurumları) da kontrol edin.</p>
@@ -112,6 +119,7 @@
     <ol>
       <li><b>Keşfet:</b> uzaktan iller, yaklaştıkça ilçeler. Alttaki şeritle 7 gün ileri gidebilirsin.</li>
       <li><b>Rota:</b> nereden nereye (istersen ara duraklarla) ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
+      <li><b>Google Maps'ten:</b> Google Maps'te rotayı <i>Paylaş</i> deyip Rota Hava Durumu'nu seçersen havası burada hesaplanır.</li>
       <li><b>En iyi kalkış:</b> önümüzdeki 48 saatte kar, buz, sis ve fırtınadan en az etkilenen saati önerir.</li>
     </ol>
     <button class="go" id="introLoc">Konumumu kullan</button>
@@ -131,6 +139,7 @@
 <script src="js/native.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/route.js"></script>
+<script src="js/gmaps.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>
