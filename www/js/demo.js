@@ -44,6 +44,16 @@
     });
     return out.length === 1 ? out[0] : out;
   }
+  /* MET Norway locationforecast taklidi (saatlik 60 sa, sonra 6 saatlik) */
+  const SYM = { 0: 'clearsky_day', 1: 'fair_day', 2: 'partlycloudy_day', 3: 'cloudy', 45: 'fog', 61: 'lightrain', 63: 'rain', 65: 'heavyrain', 73: 'snow', 75: 'heavysnow' };
+  function metno(lat, lon) {
+    const t0 = Math.floor(Date.now() / 1000 / H) * H, ts = [];
+    for (let h = 0; h < 216; h += h < 60 ? 1 : 6) {
+      const w = weatherAt(lat, lon, t0 + h * H), nx = { summary: { symbol_code: SYM[w.weather_code] || 'cloudy' }, details: { precipitation_amount: w.precipitation * (h < 60 ? 1 : 6), probability_of_precipitation: w.precipitation_probability } };
+      ts.push({ time: new Date((t0 + h * H) * 1000).toISOString(), data: { instant: { details: { air_temperature: w.temperature_2m, dew_point_temperature: w.dew_point_2m, wind_speed: w.wind_speed_10m / 3.6, wind_speed_of_gust: w.wind_gusts_10m / 3.6 } }, [h < 60 ? 'next_1_hours' : 'next_6_hours']: nx } });
+    }
+    return { type: 'Feature', geometry: { type: 'Point', coordinates: [lon, lat, demoElev(lat, lon)] }, properties: { timeseries: ts } };
+  }
   /* Ara duraklı OSRM yanıtı: her ayak (leg) için kavisli bir çizgi */
   function osrm(url, bendK = 1, slow = 1) {
     const m = url.pathname.match(/driving\/(.+)$/);
@@ -79,6 +89,9 @@
   }
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
+    if (url.hostname === 'api.met.no') { await new Promise((r) => setTimeout(r, 60)); return json(metno(+url.searchParams.get('lat'), +url.searchParams.get('lon'))); }
+    // ?demo&om=down: Open-Meteo erişilemiyor (MET Norway yedeğini denemek için)
+    if (url.hostname === 'api.open-meteo.com' && /[?&]om=down\b/.test(location.search) && url.pathname !== '/v1/elevation') throw new TypeError('Failed to fetch');
     if (url.hostname === 'api.open-meteo.com' && url.pathname !== '/v1/elevation') {
       await new Promise((r) => setTimeout(r, 150));
       const q = init && init.body ? new URLSearchParams(String(init.body)) : url.searchParams;

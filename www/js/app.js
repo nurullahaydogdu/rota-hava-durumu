@@ -161,7 +161,7 @@
   });
   map.touchZoomRotate.disableRotation();
   if (innerWidth >= 900) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Hava: Open-Meteo.com · Sınırlar: OSM, Overture (ODbL), geoBoundaries, Natural Earth' }), 'bottom-left');
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: 'Hava: Open-Meteo.com, yedek MET Norway · Sınırlar: OSM, Overture (ODbL), geoBoundaries, Natural Earth' }), 'bottom-left');
 
   let styleOk = false, styleTm = null;
   function armStyleTimer() { styleOk = false; clearTimeout(styleTm); styleTm = setTimeout(() => { if (!styleOk) useFallback(); }, 9000); }

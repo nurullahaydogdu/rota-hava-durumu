@@ -94,10 +94,90 @@
         throw limitError('minute');
       }
       if (!r.ok) { if (attempt < 1 && r.status >= 500) { await sleep(2000); continue; } throw new Error(`Hava servisi hatası (${r.status})`); }
-      st.limited = null;
+      st.limited = null; st.source = 'om';
       let j = await r.json(); if (!Array.isArray(j)) j = [j];
       const now = Date.now();
       return j.map((o) => ({ t0: o.hourly.time[0], fetched: now, tz: o.timezone || null, elev: o.elevation ?? null, v: Object.fromEntries(VARS.map((k) => [k, o.hourly[k]])) }));
+    }
+  }
+
+  /* --- Yedek: MET Norway (Open-Meteo'ya ulaşılamazsa ya da günlük sınır dolarsa) ---
+     Locationforecast 2.0 "complete": ilk ~60 saat saatlik, sonrası 6 saatlik; aradaki saatler doğrusal doldurulur.
+     Konum başına bir istek (en fazla 4 eşzamanlı). Kimlik: uygulamanın User-Agent'ı (capacitor.config.json). */
+  const MET = 'https://api.met.no/weatherapi/locationforecast/2.0/complete', MET_MAX = 120;
+  /* MET simge kodu -> WMO hava kodu */
+  function metCode(sym) {
+    if (!sym) return null;
+    const s = sym.replace(/_(day|night|polartwilight)$/, '');
+    if (s === 'clearsky') return 0;
+    if (s === 'fair') return 1;
+    if (s === 'partlycloudy') return 2;
+    if (s === 'cloudy') return 3;
+    if (s === 'fog') return 45;
+    if (/thunder/.test(s)) return 95;
+    const heavy = /^heavy/.test(s), light = /^light/.test(s), shower = /showers/.test(s);
+    if (/snow/.test(s)) return shower ? (heavy ? 86 : 85) : heavy ? 75 : light ? 71 : 73;
+    if (/sleet/.test(s)) return heavy ? 67 : 66;
+    if (/rain/.test(s)) return shower ? (heavy ? 82 : light ? 80 : 81) : heavy ? 65 : light ? 61 : 63;
+    return 3;
+  }
+  function metToEntry(j, now) {
+    const ts = (j && j.properties && j.properties.timeseries) || [];
+    if (!ts.length) throw new Error('MET: boş yanıt');
+    const pts = ts.map((x) => {
+      const d = x.data.instant.details, n1 = x.data.next_1_hours, n6 = x.data.next_6_hours, nx = n1 || n6;
+      const hrs = n1 ? 1 : 6, pr = nx && nx.details && nx.details.precipitation_amount != null ? nx.details.precipitation_amount / hrs : 0;
+      const sym = nx && nx.summary && nx.summary.symbol_code, code = metCode(sym);
+      const snowy = code != null && ((code >= 71 && code <= 77) || code === 85 || code === 86), sleet = code === 66 || code === 67;
+      const ws = (d.wind_speed || 0) * 3.6, gust = d.wind_speed_of_gust != null ? d.wind_speed_of_gust * 3.6 : ws * 1.5;
+      const T = d.air_temperature, app = T != null && T <= 10 && ws > 4.8 ? 13.12 + 0.6215 * T - 11.37 * ws ** 0.16 + 0.3965 * T * ws ** 0.16 : T;
+      return { t: Date.parse(x.time) / 1000, v: {
+        temperature_2m: T, apparent_temperature: app, dew_point_2m: d.dew_point_temperature ?? null, weather_code: code,
+        precipitation_probability: nx && nx.details && nx.details.probability_of_precipitation != null ? nx.details.probability_of_precipitation : pr > 0 ? 70 : 0,
+        precipitation: pr, snowfall: snowy ? pr * 0.7 : sleet ? pr * 0.3 : 0, wind_speed_10m: ws, wind_gusts_10m: gust,
+        visibility: code === 45 || (d.fog_area_fraction || 0) > 50 ? 400 : 20000 } };
+    });
+    const t0 = Math.floor(pts[0].t / 3600) * 3600, n = DAYS * 24, v = {};
+    VARS.forEach((k) => (v[k] = new Array(n).fill(null)));
+    let j2 = 0;
+    for (let h = 0; h < n; h++) {
+      const t = t0 + h * 3600;
+      while (j2 < pts.length - 1 && pts[j2 + 1].t <= t) j2++;
+      const a = pts[j2], b = pts[j2 + 1];
+      if (t < a.t || (!b && t > a.t + 6 * 3600)) continue;
+      const w = b && b.t > a.t && t > a.t ? (t - a.t) / (b.t - a.t) : 0;
+      VARS.forEach((k) => {
+        const x = a.v[k], y = b ? b.v[k] : x;
+        v[k][h] = k === 'weather_code' || k === 'precipitation' || k === 'snowfall' || k === 'precipitation_probability' ? x
+          : x == null || y == null ? (x ?? y) : x + (y - x) * w;
+      });
+    }
+    // sondaki boş saatleri kırp (WX.at uzunluğu temperature_2m'den alır)
+    let last = n; while (last > 0 && v.temperature_2m[last - 1] == null) last--;
+    VARS.forEach((k) => (v[k] = v[k].slice(0, last)));
+    return { t0, fetched: now, tz: null, elev: j.geometry && j.geometry.coordinates ? j.geometry.coordinates[2] ?? null : null, src: 'met', v };
+  }
+  async function metRequest(points) {
+    const now = Date.now(), out = new Array(points.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < points.length) {
+        const k = next++, p = points[k];
+        const r = await fetch(`${MET}?lat=${p.lat.toFixed(3)}&lon=${p.lon.toFixed(3)}`);
+        if (!r.ok) throw new Error(`MET ${r.status}`);
+        out[k] = metToEntry(await r.json(), now);
+      }
+    };
+    await Promise.all([0, 1, 2, 3].map(worker));
+    return out;
+  }
+  /** Önce Open-Meteo; ulaşılamaz/günlük sınır/sunucu hatasında MET Norway */
+  async function requestAny(points) {
+    try { return await request(points); }
+    catch (err) {
+      if (points.length > MET_MAX || navigator.onLine === false || err.limit === 'minute') throw err;
+      try { const r = await metRequest(points); st.source = 'met'; return r; }
+      catch (e2) { throw err; }
     }
   }
 
@@ -105,7 +185,7 @@
     const jobs = [];
     for (let i = 0; i < list.length; i += BATCH) {
       const chunk = list.slice(i, i + BATCH);
-      const pr = request(chunk).then((res) => {
+      const pr = requestAny(chunk).then((res) => {
         const put = [];
         chunk.forEach((p, k) => { mem.set(p.id, res[k]); if (out) out.set(p.id, res[k]); put.push([p.id, res[k]]); });
         idbPut(put); onDone && onDone();
@@ -186,5 +266,5 @@
   const tzOf = (id) => { const e = mem.get(id); return (e && e.tz) || null; };
   const lastUpdate = (ids) => { let m = 0; ids.forEach((id) => { const e = mem.get(id); if (e && e.fetched > m) m = e.fetched; }); return m; };
 
-  window.WX = { load, at, elevation, mem, DAYS, st, lastUpdate, FRESH, tzOf };
+  window.WX = { load, at, elevation, metToEntry, metCode, mem, DAYS, st, lastUpdate, FRESH, tzOf };
 })();

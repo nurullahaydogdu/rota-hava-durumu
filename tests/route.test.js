@@ -118,3 +118,20 @@ test('rakım düzeltmesi: 1000 m yukarıda 6,5 °C soğuk, yağmur kara döner',
   const w = { temperature_2m: 5 }; ROUTE.elevAdjust(w, 600, 500);
   assert.equal(w.temperature_2m, 5, '150 m altı fark yok sayılır');
 });
+
+test('MET Norway yanıtı Open-Meteo kaydına çevrilir', () => {
+  const t = Date.UTC(2026, 11, 21, 10) / 1000, iso = (h) => new Date((t + h * 3600) * 1000).toISOString();
+  const item = (h, sym, pr, T, hrs = 1) => ({ time: iso(h), data: { instant: { details: { air_temperature: T, wind_speed: 5, wind_speed_of_gust: 12, dew_point_temperature: T - 2 } },
+    [hrs === 1 ? 'next_1_hours' : 'next_6_hours']: { summary: { symbol_code: sym }, details: { precipitation_amount: pr, probability_of_precipitation: 80 } } } });
+  const j = { geometry: { coordinates: [32.8, 39.9, 938] }, properties: { timeseries: [item(0, 'heavysnow', 2, -2), item(1, 'cloudy', 0, 0), item(2, 'fog', 0, 1, 6), item(8, 'clearsky_day', 0, 7, 6)] } };
+  const e = WX.metToEntry(j, Date.now());
+  assert.equal(e.t0, t); assert.equal(e.elev, 938); assert.equal(e.src, 'met');
+  assert.equal(e.v.weather_code[0], 75);
+  assert.ok(e.v.snowfall[0] > 1);
+  assert.ok(Math.abs(e.v.wind_gusts_10m[0] - 43.2) < 1e-9);
+  assert.equal(e.v.weather_code[2], 45);
+  assert.ok(Math.abs(e.v.temperature_2m[5] - 4) < 1e-9, 'aradaki saat doğrusal');
+  assert.equal(e.v.temperature_2m.length, 15, 'son 6 saatlik dilimden sonrası kırpılır');
+  assert.equal(U.risk(WX.at(e, t)).lvl, 3);
+  assert.equal(WX.metCode('lightrainshowers_day'), 80);
+});

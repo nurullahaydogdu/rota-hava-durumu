@@ -35,7 +35,7 @@
 - [x] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
 - [x] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
 - [ ] **Yağmur radarı:** RainViewer radar katmanı (son 2 saat + kısa vadeli tahmin), aç/kapa.
-- [ ] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
+- [x] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
 - [ ] **İngilizce arayüz:** Dil seçimi (Türkçe/İngilizce) ve dile göre harita etiketleri.
 - [ ] **Almanya paketi:** DE için il/ilçe (ADM1/ADM2) paketi.
 - [ ] **Bildirimler ve widget:** Kayıtlı rota için kalkış öncesi hava bildirimi; ana ekran widget'ı.
