@@ -25,6 +25,8 @@
       wind_speed_10m: +(gust * 0.55).toFixed(1), wind_gusts_10m: +gust.toFixed(1), visibility: fog ? 400 : precip > 2 ? 4000 : 24000, dew_point_2m: +(temp - (fog ? 0.5 : 3 + rainy * -2)).toFixed(1),
     };
   }
+  /* Yapay rakım: doğuya doğru yükselir, 40. paralel civarında bir sıradağ */
+  const demoElev = (lat, lon) => Math.round(Math.max(0, (lon - 27) * 120) + Math.max(0, 900 - Math.abs(lat - 40.3) * 1500) * (0.6 + 0.4 * Math.sin(lon * 3)));
   function meteo(q) {
     const _ = 0, la = q.get('latitude').split(',').map(Number), lo = q.get('longitude').split(',').map(Number);
     const vars = q.get('hourly').split(','), days = +q.get('forecast_days') || 7;
@@ -38,7 +40,7 @@
       for (let i = 0; i < days * 24; i++) {
         const t = t0 + i * H, w = weatherAt(lat, lo[k], t); time.push(t); vars.forEach((v) => hourly[v].push(w[v]));
       }
-      return { latitude: lat, longitude: lo[k], timezone: tz, utc_offset_seconds: U.time.offset(t0, tz), hourly };
+      return { latitude: lat, longitude: lo[k], elevation: demoElev(lat, lo[k]), timezone: tz, utc_offset_seconds: U.time.offset(t0, tz), hourly };
     });
     return out.length === 1 ? out[0] : out;
   }
@@ -77,10 +79,14 @@
   }
   window.fetch = async (input, init) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
-    if (url.hostname === 'api.open-meteo.com') {
+    if (url.hostname === 'api.open-meteo.com' && url.pathname !== '/v1/elevation') {
       await new Promise((r) => setTimeout(r, 150));
       const q = init && init.body ? new URLSearchParams(String(init.body)) : url.searchParams;
       return json(meteo(q));
+    }
+    if (url.pathname === '/v1/elevation') {
+      const la = url.searchParams.get('latitude').split(',').map(Number), lo = url.searchParams.get('longitude').split(',').map(Number);
+      return json({ elevation: la.map((x, i) => demoElev(x, lo[i])) });
     }
     if (/route\/v1\/driving/.test(url.pathname)) { await new Promise((r) => setTimeout(r, 200)); return json(osrmAll(url)); }
     return realFetch(input, init);

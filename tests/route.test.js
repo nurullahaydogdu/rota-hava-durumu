@@ -108,3 +108,13 @@ test('bearing: doğu 90, kuzey 0', () => {
   assert.ok(Math.abs(ROUTE.bearing([30, 39], [31, 39]) - 89.7) < 1);
   assert.ok(ROUTE.bearing([30, 39], [30, 40]) < 0.01);
 });
+
+test('rakım düzeltmesi: 1000 m yukarıda 6,5 °C soğuk, yağmur kara döner', () => {
+  const v = { temperature_2m: 5, apparent_temperature: 3, dew_point_2m: 4, precipitation: 1.2, snowfall: 0, weather_code: 63 };
+  ROUTE.elevAdjust(v, 1500, 500);
+  assert.ok(Math.abs(v.temperature_2m - -1.5) < 1e-9);
+  assert.ok(v.snowfall > 0 && v.weather_code === 73);
+  assert.equal(U.risk(v).lvl, 3);
+  const w = { temperature_2m: 5 }; ROUTE.elevAdjust(w, 600, 500);
+  assert.equal(w.temperature_2m, 5, '150 m altı fark yok sayılır');
+});

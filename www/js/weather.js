@@ -97,7 +97,7 @@
       st.limited = null;
       let j = await r.json(); if (!Array.isArray(j)) j = [j];
       const now = Date.now();
-      return j.map((o) => ({ t0: o.hourly.time[0], fetched: now, tz: o.timezone || null, v: Object.fromEntries(VARS.map((k) => [k, o.hourly[k]])) }));
+      return j.map((o) => ({ t0: o.hourly.time[0], fetched: now, tz: o.timezone || null, elev: o.elevation ?? null, v: Object.fromEntries(VARS.map((k) => [k, o.hourly[k]])) }));
     }
   }
 
@@ -151,6 +151,23 @@
     return out;
   }
 
+  /* Rakım (Open-Meteo Elevation API, 90 m DEM): rota noktaları için, 100 nokta/istek, bellekte saklanır */
+  const ELEV = 'https://api.open-meteo.com/v1/elevation', elevMem = new Map();
+  const ekey = (p) => p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
+  async function elevation(pts) {
+    const need = [...new Set(pts.map(ekey))].filter((k) => !elevMem.has(k));
+    for (let i = 0; i < need.length; i += 100) {
+      const ch = need.slice(i, i + 100);
+      try {
+        const r = await fetch(`${ELEV}?latitude=${ch.map((k) => k.split(',')[0]).join(',')}&longitude=${ch.map((k) => k.split(',')[1]).join(',')}`);
+        if (!r.ok) break;
+        const j = await r.json(); if (!j || !Array.isArray(j.elevation)) break;
+        ch.forEach((k, n) => { const e = j.elevation[n]; if (Number.isFinite(e)) elevMem.set(k, e); });
+      } catch (e) { break; }
+    }
+    return pts.map((p) => (elevMem.has(ekey(p)) ? elevMem.get(ekey(p)) : null));
+  }
+
   /** t anındaki değerler (sürekli değişkenler doğrusal, hava kodu en yakın saat) */
   function at(e, t) {
     if (!e) return null;
@@ -169,5 +186,5 @@
   const tzOf = (id) => { const e = mem.get(id); return (e && e.tz) || null; };
   const lastUpdate = (ids) => { let m = 0; ids.forEach((id) => { const e = mem.get(id); if (e && e.fetched > m) m = e.fetched; }); return m; };
 
-  window.WX = { load, at, mem, DAYS, st, lastUpdate, FRESH, tzOf };
+  window.WX = { load, at, elevation, mem, DAYS, st, lastUpdate, FRESH, tzOf };
 })();

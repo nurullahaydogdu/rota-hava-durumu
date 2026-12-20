@@ -141,10 +141,36 @@
     return s.pts.map((p) => {
       const eta = dep + Math.round(p.sec * k) + (rest ? Math.floor(p.sec / 7200) * rest : 0) + (ps && p.sec > ps.sec + 1 ? ps.dur : 0);
       const e = wxMap.get(p.wid || p.id), v = WX.at(e, eta);
+      if (v) elevAdjust(v, p.elev, e && e.elev);
       if (v && U.glare(p.lat, p.lon, eta, p.brg, v.weather_code)) v.glare = true;
       const rk = U.risk(v);
       return Object.assign({}, p, { eta, v, rk, tz: (e && e.tz) || p.tz || null });
     });
+  }
+  /* Rakım düzeltmesi: hava, ilçe merkezinin (model hücresinin) rakımı için gelir. Yol 150 m'den fazla yüksekse
+     sıcaklık 6,5 °C/km azaltılır; yağış varken sıcaklık 0,5 °C'nin altına inerse kar sayılır (dağ geçitleri). */
+  const LAPSE = 0.0065;
+  function elevAdjust(v, el, base) {
+    if (el == null || base == null) return;
+    const dz = el - base;
+    if (Math.abs(dz) < 150) return;
+    const dT = -LAPSE * dz;
+    ['temperature_2m', 'apparent_temperature', 'dew_point_2m'].forEach((k) => { if (v[k] != null) v[k] += dT; });
+    if (dz > 0 && v.temperature_2m <= 0.5 && (v.precipitation || 0) > 0.1 && !(v.snowfall > 0.05)) {
+      v.snowfall = v.precipitation * 0.7;
+      if (v.weather_code >= 51 && v.weather_code <= 67) v.weather_code = v.precipitation > 2.5 ? 75 : 73;
+      if (v.weather_code >= 80 && v.weather_code <= 82) v.weather_code = 85;
+    }
+    v.elevAdj = Math.round(dz);
+  }
+  /** Yol profili: en yüksek nokta ve toplam tırmanış (rakım verisi yoksa null) */
+  function profile(rows) {
+    const e = rows.filter((r) => r.elev != null);
+    if (e.length < Math.max(3, rows.length / 2)) return null;
+    let top = e[0], up = 0;
+    e.forEach((r, i) => { if (r.elev > top.elev) top = r; if (i && r.elev > e[i - 1].elev) up += r.elev - e[i - 1].elev; });
+    const low = Math.min(...e.map((r) => r.elev));
+    return { top, low, up, pts: e };
   }
   /** Yolculuk risk puanı: Σ seviye² × süre(saat) */
   function score(rows) {
@@ -209,5 +235,5 @@
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, groups, warnings, decode, bearing };
+  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, elevAdjust, profile, groups, warnings, decode, bearing };
 })();

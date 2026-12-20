@@ -810,7 +810,8 @@
         if (n && n.km <= 8) { p.wid = n.id; req.set(n.id, { id: n.id, lat: n.lat, lon: n.lon }); }
         else { const la = Math.round(p.lat * 20) / 20, lo = Math.round(p.lon * 20) / 20; p.wid = `r${la.toFixed(2)},${lo.toFixed(2)}`; req.set(p.wid, { id: p.wid, lat: la, lon: lo }); }
       });
-      const wx = await busy(WX.load([...req.values()]));
+      const [wx, el] = await Promise.all([busy(WX.load([...req.values()])), WX.elevation(all).catch(() => [])]);
+      all.forEach((p, i) => { p.elev = el[i] == null ? null : el[i]; });
       if (wx.error) dataError(wx.error, computeRoute);
       S.route = { s: alts[0], alts, ai: 0, wx, hl: -1, stops };
       remember(stops); renderRoute(); fitRoute(); setSheet('peek');
@@ -907,13 +908,14 @@
       <div class="heat" id="heat">${sc.map((x, k) => { const h = T.hourOfDay(x.dep); return `<button type="button" data-dep="${x.dep}" class="${x === best ? 'star' : ''} ${Math.abs(x.dep - S.dep) < 1800 ? 'cur' : ''} ${h === 0 && k ? 'dayb' : ''}" style="background:${U.RISK_COLORS[x.worst]};opacity:${x.worst ? 0.55 + 0.45 * Math.min(1, x.sc / 4) : 0.85}" aria-label="${U.esc(T.full(x.dep))} kalkış, ${U.RISK_LABELS[x.worst]}">${h % 6 === 0 ? `<em>${h === 0 ? U.esc(T.weekday(x.dep)) : String(h).padStart(2, '0')}</em>` : ''}</button>`; }).join('')}</div>
       ${bestTxt}` : ''}
       ${breakBox()}
+      ${elevBox()}
       <h3 class="sec-h">Yol çizelgesi</h3>
       <ol class="tl">${R.groups.map((g) => {
         const r = g.rep, v = r.v, c = v ? U.RISK_COLORS[g.lvl] : '#9aa6b1';
         return `<li data-i="${r.i}" style="--rc:${c}">
           <span class="tm">${T.hm(g.t0, r.tz)}${g.t1 !== g.t0 ? `<small>–${T.hm(g.t1, r.tz)}</small>` : ''}${tzTag(g.t0, r.tz)}</span>
           <span class="rail${r.stop != null ? ' stop' : ''}"><i></i></span>
-          <span class="nm">${U.esc(r.ad)}<small>${U.esc(r.il)} · ${Math.round(r.km)} km</small></span>
+          <span class="nm">${U.esc(r.ad)}<small>${U.esc(r.il)} · ${Math.round(r.km)} km${r.elev != null && r.elev >= 800 ? ` · ${fmtM(r.elev)}` : ''}</small></span>
           <span class="wx">${v ? `${r.w.e} ${U.deg(v.temperature_2m)}<small>%${Math.round(v.precipitation_probability || 0)} · ${Math.round(v.wind_gusts_10m || 0)} km/s</small>` : '<small>Tahmin yok</small>'}</span>
           ${g.lvl > 0 ? `<span class="more"><b>${U.RISK_SHAPES[g.lvl]} ${U.esc(g.reasons.join(', '))}</b></span>` : v ? `<span class="more">${U.esc(r.w.t)}</span>` : ''}
           ${R.pause && g.idx.includes(R.pause.at) ? `<span class="more brkm">☕ ${durTxt(R.pause.dur / 60)} mola</span>` : ''}
@@ -930,6 +932,19 @@
       const i = +li.dataset.i, r = S.route.rows[i]; setHL(i);
       map.easeTo({ center: [r.lon, r.lat], zoom: Math.max(map.getZoom(), 8), padding: { bottom: wide() ? 0 : innerHeight * 0.5, left: wide() ? 420 : 0 } });
     }));
+  }
+  /* Rakım profili: yükselti grafiği, en yüksek nokta (dağ geçidi) ve oradaki risk */
+  const fmtM = (m) => Math.round(m).toLocaleString('tr-TR') + ' m';
+  function elevBox() {
+    const R = S.route, pf = ROUTE.profile(R.rows);
+    if (!pf || pf.top.elev - pf.low < 250) return '';
+    const W = 340, Hh = 70, km = R.s.total / 1000 || 1, lo = Math.max(0, pf.low - 50), hi = pf.top.elev + 50;
+    const X = (r) => (r.km / km) * W, Y = (e) => Hh - ((e - lo) / (hi - lo)) * (Hh - 6);
+    const line = pf.pts.map((r, i) => `${i ? 'L' : 'M'}${X(r).toFixed(1)},${Y(r.elev).toFixed(1)}`).join('');
+    const segs = pf.pts.slice(1).map((r, i) => { const a = pf.pts[i]; return `<path d="M${X(a).toFixed(1)},${Hh}L${X(a).toFixed(1)},${Y(a.elev).toFixed(1)}L${X(r).toFixed(1)},${Y(r.elev).toFixed(1)}L${X(r).toFixed(1)},${Hh}Z" fill="${r.v ? U.RISK_COLORS[Math.max(a.rk.lvl, r.rk.lvl)] : '#9aa6b1'}" opacity="0.35"/>`; }).join('');
+    const t = pf.top, tr = t.rk.lvl >= 2 ? ` · <b>${U.RISK_SHAPES[t.rk.lvl]} ${U.esc(t.rk.reasons.map((x) => x.why).join(', '))}</b>` : '';
+    return `<h3 class="sec-h">Rakım</h3><div class="elev"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Yol rakım profili">${segs}<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${X(t).toFixed(1)}" cy="${Y(t.elev).toFixed(1)}" r="3" fill="currentColor"/></svg>
+      <p>En yüksek nokta <b>${U.esc(t.ad)}</b> · ${fmtM(t.elev)} (${T.hm(t.eta, t.tz)})${tr}<br><span class="muted">Toplam tırmanış ${fmtM(pf.up)}. Yüksek kesimlerde sıcaklık rakıma göre düzeltilir.</span></p></div>`;
   }
   /* Mola önerisi: riskli bölümden önce beklemek */
   const durTxt = (m) => (m < 60 ? `${m} dk` : m % 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m / 60} sa`);
