@@ -640,16 +640,16 @@
   let allPacksP = null;
   const loadAllPacks = () => allPacksP || (allPacksP = Promise.all(Object.keys(COUNTRY.PACKED).map(ensurePack)));
 
-  /* Ara duraklar (Google Haritalar gibi): ekle, sil, yukarı taşı */
+  /* Ara duraklar (Google Haritalar gibi): ekle, sil; tüm noktalar sürükleyerek sıralanır */
+  const GRIP = $('.ends .grip').innerHTML;
   const PIN = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
   function renderVias() {
     const el = $('#vias');
     Object.keys(sugg).forEach((k) => { if (k[0] === 'v') delete sugg[k]; });
-    el.innerHTML = S.via.map((p, i) => `<div class="ac via"><span class="dot v">${i + 1}</span><input id="via-${i}" placeholder="${i + 1}. durak" aria-label="${i + 1}. ara durak"><button type="button" class="pick" data-pick="v${i}" aria-label="${i + 1}. durağı haritadan seç">${PIN}</button>${i > 0 ? `<button type="button" class="vbtn" data-up="${i}" aria-label="${i + 1}. durağı yukarı taşı">↑</button>` : ''}<button type="button" class="vbtn" data-rm="${i}" aria-label="${i + 1}. durağı kaldır">✕</button><ul class="sugg" role="listbox"></ul></div>`).join('');
+    el.innerHTML = S.via.map((p, i) => `<div class="ac via"><button type="button" class="grip" aria-label="${i + 1}. durağı sürükleyerek taşı">${GRIP}</button><span class="dot v">${i + 1}</span><input id="via-${i}" placeholder="${i + 1}. durak" aria-label="${i + 1}. ara durak"><button type="button" class="pick" data-pick="v${i}" aria-label="${i + 1}. durağı haritadan seç">${PIN}</button><button type="button" class="vbtn" data-rm="${i}" aria-label="${i + 1}. durağı kaldır">✕</button><ul class="sugg" role="listbox"></ul></div>`).join('');
     S.via.forEach((p, i) => { const inp = $('#via-' + i); inp.value = p ? labelOf(p) : ''; bindAc(inp, 'v' + i); });
     el.querySelectorAll('.pick').forEach(bindPick);
     el.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { S.via.splice(+b.dataset.rm, 1); renderVias(); drawEnds(); }));
-    el.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.up; [S.via[i - 1], S.via[i]] = [S.via[i], S.via[i - 1]]; renderVias(); drawEnds(); }));
     $('#addVia').hidden = S.via.length >= MAX_VIA;
     $('#addVia').textContent = S.via.length ? '＋ Durak ekle' : '＋ Ara durak ekle';
   }
@@ -658,6 +658,44 @@
     const a = S.from, b = S.to; S.via.reverse(); S.from = S.to = null; $('#from').value = $('#to').value = '';
     if (b) setEnd('from', b); if (a) setEnd('to', a); renderVias(); drawEnds();
     if (S.route && a && b) computeRoute();
+  });
+  /* Sıralama: başlangıç, ara duraklar ve varış tek liste gibi sürükle-bırak (ya da tutamakta ↑/↓) ile yer değiştirir */
+  const stopKeys = () => ['from', ...S.via.map((_, i) => 'v' + i), 'to'];
+  const stopRows = () => [...$('.ends').querySelectorAll('.ac')];
+  function moveStop(i, j) {
+    const items = stopKeys().map((k) => ({ p: getStop(k), t: inputOf(k).value }));
+    if (i === j || !items[i] || !items[j]) return;
+    items.splice(j, 0, items.splice(i, 1)[0]);
+    S.from = items[0].p; S.to = items[items.length - 1].p; S.via = items.slice(1, -1).map((x) => x.p);
+    setPicking(null); renderVias();
+    stopKeys().forEach((k, m) => { inputOf(k).value = items[m].t; });
+    drawEnds();
+  }
+  $('.ends').addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('.grip'); if (!g || e.button > 0) return;
+    const rs = stopRows(), from = rs.indexOf(g.closest('.ac')); if (from < 0) return;
+    e.preventDefault(); g.setPointerCapture(e.pointerId);
+    const box = rs.map((r) => r.getBoundingClientRect()), step = box[1].top - box[0].top, y0 = e.clientY, row = rs[from];
+    let to = from;
+    $('.ends').classList.add('sorting'); row.classList.add('dragging');
+    const move = (ev) => {
+      const dy = ev.clientY - y0, c = box[from].top + box[from].height / 2 + dy;
+      row.style.transform = `translateY(${dy}px)`;
+      to = box.filter((r, k) => k !== from && c > r.top + r.height / 2).length;
+      rs.forEach((r, k) => { if (k === from) return; const s = from < to && k > from && k <= to ? -step : from > to && k >= to && k < from ? step : 0; r.style.transform = s ? `translateY(${s}px)` : ''; });
+    };
+    const end = (ev) => {
+      g.removeEventListener('pointermove', move); g.removeEventListener('pointerup', end); g.removeEventListener('pointercancel', end);
+      $('.ends').classList.remove('sorting'); row.classList.remove('dragging'); rs.forEach((r) => { r.style.transform = ''; });
+      if (ev.type === 'pointerup' && to !== from) moveStop(from, to);
+    };
+    g.addEventListener('pointermove', move); g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  });
+  $('.ends').addEventListener('keydown', (e) => {
+    const g = e.target.closest('.grip'), d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!g || !d) return;
+    const i = stopRows().indexOf(g.closest('.ac')), j = i + d; e.preventDefault();
+    if (j < 0 || j >= stopRows().length) return;
+    moveStop(i, j); stopRows()[j].querySelector('.grip').focus();
   });
   function setPicking(key) {
     S.picking = key;
