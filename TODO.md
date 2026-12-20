@@ -26,7 +26,7 @@
 
 ### İşler
 - [x] **Alternatif güzergahlar:** OSRM `alternatives` ile 2-3 yol al, her birinin süre ve risk skorunu yan yana göster, seçileni uygula.
-- [ ] **Kayıtlı rotalar:** Rotayı adlandırıp sabitle ("Ev → İş"); son rotalardan ayrı liste, sil/yeniden adlandır.
+- [x] **Kayıtlı rotalar:** Rotayı adlandırıp sabitle ("Ev → İş"); son rotalardan ayrı liste, sil/yeniden adlandır.
 - [ ] **iPhone sürümü çevrimdışı:** GitHub Pages sürümüne service worker; uygulama dosyaları ve veri paketleri önbellekten açılsın.
 - [ ] **Güneşe karşı sürüş uyarısı:** Gün doğumu/batımında güneş yol yönündeyse göz kamaşması uyarısı (rota yönü + güneş konumu).
 - [ ] **Rakım ve dağ geçidi:** Yol boyunca rakım profili; yüksek noktalarda kar/buzlanma riskini öne çıkar.

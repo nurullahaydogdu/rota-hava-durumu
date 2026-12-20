@@ -733,8 +733,7 @@
     const r = recentList();
     $('#recent').innerHTML = r.length ? 'Son rotalar: ' + r.map((st, i) => `<button type="button" class="chip" data-i="${i}">${U.esc(shortOf(st[0]))} → ${st.length > 2 ? `(${st.length - 2} durak) → ` : ''}${U.esc(shortOf(st[st.length - 1]))}</button>`).join('') : '';
     $$('#recent .chip').forEach((b) => b.addEventListener('click', () => {
-      const st = r[+b.dataset.i];
-      S.via = st.slice(1, -1); renderVias(); setEnd('from', st[0]); setEnd('to', st[st.length - 1]); computeRoute();
+      loadStops(r[+b.dataset.i]);
     }));
   }
   function remember(stops) {
@@ -742,6 +741,36 @@
     const st = stops.map(slim), k = routeKey(st);
     const r = recentList().filter((x) => routeKey(x) !== k).map((x) => ({ stops: x.map(slim) }));
     r.unshift({ stops: st }); N.store.set('recent', r.slice(0, 4)); renderRecent();
+  }
+
+  /* Kayıtlı rotalar: adlandırılmış, sabit liste (en fazla 12) */
+  const savedList = () => N.store.get('saved', []).filter((x) => x && x.name && Array.isArray(x.stops) && x.stops.length >= 2 && x.stops.every((p) => p && isFinite(p.lon) && isFinite(p.lat)));
+  const savedOf = (stops) => { const k = routeKey(stops); return savedList().find((x) => routeKey(x.stops) === k) || null; };
+  function loadStops(st) { S.via = st.slice(1, -1); renderVias(); setEnd('from', st[0]); setEnd('to', st[st.length - 1]); computeRoute(); }
+  function renderSaved() {
+    const r = savedList();
+    $('#saved').innerHTML = r.length ? 'Kayıtlı: ' + r.map((x, i) => `<button type="button" class="chip" data-i="${i}">★ ${U.esc(x.name)}</button>`).join('') : '';
+    $$('#saved .chip').forEach((b) => b.addEventListener('click', () => loadStops(r[+b.dataset.i].stops)));
+  }
+  function saveRoute(stops, name) {
+    const k = routeKey(stops), r = savedList().filter((x) => routeKey(x.stops) !== k);
+    if (name) r.unshift({ name: name.slice(0, 40), stops: stops.map(slim) });
+    N.store.set('saved', r.slice(0, 12)); renderSaved();
+  }
+  function saveBar() {
+    const R = S.route, sv = R && savedOf(R.stops);
+    return `<div class="savebar" id="saveBar"><button type="button" class="chip${sv ? ' on' : ''}" id="saveBtn">${sv ? '★ ' + U.esc(sv.name) : '☆ Rotayı kaydet'}</button>
+      <div class="saveform" id="saveForm" hidden><input id="saveName" maxlength="40" placeholder="Ad (ör. Ev → İş)" aria-label="Rota adı" value="${sv ? U.esc(sv.name) : ''}">
+      <button type="button" class="btn pri" id="saveOk">Kaydet</button>${sv ? '<button type="button" class="btn" id="saveDel">Sil</button>' : ''}</div></div>`;
+  }
+  function bindSaveBar() {
+    const R = S.route; if (!$('#saveBtn')) return;
+    const def = `${shortOf(R.stops[0])} → ${shortOf(R.stops[R.stops.length - 1])}`;
+    $('#saveBtn').onclick = () => { const f = $('#saveForm'); f.hidden = !f.hidden; if (!f.hidden) { const i = $('#saveName'); if (!i.value) i.value = def; i.focus(); i.select(); } };
+    const ok = () => { saveRoute(R.stops, $('#saveName').value.trim() || def); renderRouteBody(); toast('Rota kaydedildi'); };
+    $('#saveOk').onclick = ok;
+    $('#saveName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
+    const del = $('#saveDel'); if (del) del.onclick = () => { saveRoute(R.stops, null); renderRouteBody(); toast('Kayıtlı rota silindi'); };
   }
 
   $('#routeForm').addEventListener('submit', (e) => { e.preventDefault(); computeRoute(); });
@@ -868,6 +897,7 @@
       : `<div class="bestbox"><p>Seçtiğin kalkış, önümüzdeki 48 saatin en iyileri arasında.</p></div>`;
     el.innerHTML = `
       <div class="editbar"><b>${stopsTitle(R.stops)}</b><button type="button" class="chip" id="editRoute">Düzenle</button></div>
+      ${R.stops.some((p) => p.kind === 'gps') ? '' : saveBar()}
       <div class="warns">${R.warns.length ? R.warns.slice(0, 3).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : '<div class="wcard okcard"><b>● Yol boyunca önemli bir hava riski görünmüyor</b><span>Yine de yola çıkmadan önce kontrol edin.</span></div>'}</div>
       ${altsBox()}
@@ -888,7 +918,7 @@
       <p class="note">Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle${R.stops.length > 2 ? '; ara duraklarda bekleme süresi eklenmez' : ''}${SET.rest ? `, her 2 saatte ${SET.rest} dk mola dahil` : ', mola hariç'}. Noktalar ~${SET.km} km aralıklı.${missing ? ` ${missing} nokta 7 günlük tahmin süresinin dışında.` : ''}</p>`;
     $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); $('#from').focus(); };
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
-    bindGmapsBox();
+    bindGmapsBox(); bindSaveBar();
     $$('#alts button').forEach((b) => b.addEventListener('click', () => pickAlt(+b.dataset.a)));
     $$('#heat button').forEach((b) => b.addEventListener('click', () => setDep(+b.dataset.dep, null)));
     const curB = $('#heat .cur'); if (curB) curB.scrollIntoView({ block: 'nearest', inline: 'center' });
@@ -1126,7 +1156,7 @@
 
   /* ---------- Başlangıç ---------- */
   N.theme(isDark());
-  buildDays(); setT(S.t); setDep(S.dep, '0'); renderLegend(); renderRoutePeek(); renderRecent(); renderVias(); banner();
+  buildDays(); setT(S.t); setDep(S.dep, '0'); renderLegend(); renderRoutePeek(); renderRecent(); renderSaved(); renderVias(); banner();
   sheet.dataset.state = 'peek';
   requestAnimationFrame(() => {
     layoutSheet();
