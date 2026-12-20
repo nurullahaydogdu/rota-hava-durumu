@@ -37,8 +37,8 @@
 - [x] **Yağmur radarı:** RainViewer radar katmanı (en son kare, 10 dk'da bir yenilenir), aç/kapa. Ücretsiz API 2026'dan beri yalnız geçmiş 2 saat, yakınlaştırma 7.
 - [x] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
 - [ ] **İngilizce arayüz:** Dil seçimi (Türkçe/İngilizce) ve dile göre harita etiketleri.
-- [ ] **Almanya paketi:** DE için il/ilçe (ADM1/ADM2) paketi.
 - [ ] **Bildirimler ve widget:** Kayıtlı rota için kalkış öncesi hava bildirimi; ana ekran widget'ı.
 
 ## Ertelendi
+- Yeni ülke paketleri (ör. Almanya): vazgeçildi. TR, BG, GR, GE çizimleri kalır; diğer tüm ülkelerde hava, haritadaki şehir/kasaba noktalarıyla (dosyasız mod) gösterilir.
 - Google Play ve App Store yayın süreci (AAB, mağaza kayıtları); zamanı gelince bakılacak.
