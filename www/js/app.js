@@ -846,6 +846,7 @@
       const [wx, el] = await Promise.all([busy(WX.load([...req.values()])), WX.elevation(all).catch(() => [])]);
       all.forEach((p, i) => { p.elev = el[i] == null ? null : el[i]; });
       if (wx.error) dataError(wx.error, computeRoute);
+      if (TRIP.on) stopTrip();
       S.route = { s: alts[0], alts, ai: 0, wx, hl: -1, stops };
       remember(stops); renderRoute(); fitRoute(); setSheet('peek');
       // paketsiz bölgelerde adsız kalan noktalar: rota görünümünün karoları gelince en yakın yerleşimle adlandır
@@ -871,6 +872,8 @@
   }
   function renderRoute() {
     const R = S.route; if (!R) return;
+    // arka planda yenilenen hava kayıtlarını al (rota açıkken gelen güncel tahmin)
+    R.wx.forEach((e, k) => { const m = WX.mem.get(k); if (m && e && m.fetched > e.fetched) R.wx.set(k, m); });
     const opt = { rest: SET.rest, traffic: SET.traffic };
     R.rows = ROUTE.evaluate(R.s, R.wx, S.dep, R.pause ? Object.assign({ pause: R.pause }, opt) : opt);
     R.rows.forEach((r) => {
@@ -915,7 +918,8 @@
       $('#fakeTo').onclick = () => { setSheet('full'); $(S.from ? '#to' : '#from').focus(); };
       return;
     }
-    const rows = R.rows, last = rows[rows.length - 1], w = R.warns[0];
+    const rows = R.rows, last = rows[rows.length - 1];
+    const w = TRIP.on && TRIP.prog ? R.warns.find((x) => x.t1 >= T.now()) : R.warns[0];
     el.innerHTML = `<div class="rpeek">
       <div class="rhead"><span><b>${T.hm(rows[0].eta, rows[0].tz)}</b> ${U.esc(shortOf(R.stops[0]))}</span><span><b>${T.hm(last.eta, last.tz)}</b> ${U.esc(shortOf(R.stops[R.stops.length - 1]))}${tzName(last.eta, last.tz) ? ` <small class="tzl">${U.esc(tzName(last.eta, last.tz))}</small>` : ''}</span></div>
       <div class="strip" aria-hidden="true">${rows.slice(1).map((r, k) => `<i style="flex:${Math.max(1, r.sec - rows[k].sec)};background:${r.v ? U.RISK_COLORS[Math.max(r.rk.lvl, rows[k].rk.lvl)] : '#9aa6b1'}"></i>`).join('')}</div>
@@ -933,6 +937,7 @@
     el.innerHTML = `
       <div class="editbar"><b>${stopsTitle(R.stops)}</b><button type="button" class="chip" id="editRoute">Düzenle</button></div>
       ${R.stops.some((p) => p.kind === 'gps') ? '' : saveBar()}
+      ${tripBox()}
       <div class="warns">${R.warns.length ? R.warns.slice(0, 3).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : '<div class="wcard okcard"><b>● Yol boyunca önemli bir hava riski görünmüyor</b><span>Yine de yola çıkmadan önce kontrol edin.</span></div>'}</div>
       ${altsBox()}
@@ -945,7 +950,8 @@
       <h3 class="sec-h">Yol çizelgesi</h3>
       <ol class="tl">${R.groups.map((g) => {
         const r = g.rep, v = r.v, c = v ? U.RISK_COLORS[g.lvl] : '#9aa6b1';
-        return `<li data-i="${r.i}" style="--rc:${c}">
+        const passed = TRIP.on && TRIP.prog && g.idx[g.idx.length - 1] < TRIP.prog.next - 1;
+        return `<li data-i="${r.i}" style="--rc:${c}"${passed ? ' class="passed"' : ''}>
           <span class="tm">${T.hm(g.t0, r.tz)}${g.t1 !== g.t0 ? `<small>–${T.hm(g.t1, r.tz)}</small>` : ''}${tzTag(g.t0, r.tz)}</span>
           <span class="rail${r.stop != null ? ' stop' : ''}"><i></i></span>
           <span class="nm">${U.esc(r.ad)}<small>${U.esc(r.il)} · ${Math.round(r.km)} km${r.elev != null && r.elev >= 800 ? ` · ${fmtM(r.elev)}` : ''}</small></span>
@@ -957,6 +963,7 @@
     $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); $('#from').focus(); };
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
     bindGmapsBox(); bindSaveBar();
+    $('#tripBtn').onclick = () => (TRIP.on ? stopTrip() : startTrip());
     $$('#alts button').forEach((b) => b.addEventListener('click', () => pickAlt(+b.dataset.a)));
     const bk = $('#brkBtn'); if (bk) bk.onclick = () => { const R2 = S.route; R2.pause = R2.pause ? null : { sec: R2.brk.sec, dur: R2.brk.min * 60, at: R2.brk.at, ad: R2.brk.ad }; renderRoute(); };
     $$('#heat button').forEach((b) => b.addEventListener('click', () => setDep(+b.dataset.dep, null)));
@@ -979,6 +986,47 @@
     return `<h3 class="sec-h">Rakım</h3><div class="elev"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="Yol rakım profili">${segs}<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${X(t).toFixed(1)}" cy="${Y(t.elev).toFixed(1)}" r="3" fill="currentColor"/></svg>
       <p>En yüksek nokta <b>${U.esc(t.ad)}</b> · ${fmtM(t.elev)} (${T.hm(t.eta, t.tz)})${tr}<br><span class="muted">Toplam tırmanış ${fmtM(pf.up)}. Yüksek kesimlerde sıcaklık rakıma göre düzeltilir.</span></p></div>`;
   }
+  /* ---------- Yolculuk modu: konumu izle, kalan yolun saatlerini ve havasını güncelle ---------- */
+  const TRIP = { on: false, stop: null, last: 0, pos: null, prog: null, wake: null, wxTm: null };
+  function tripBox() {
+    const R = S.route;
+    if (!TRIP.on) return `<button type="button" class="btn wide tripgo" id="tripBtn">▶ Yolculuğu başlat</button>`;
+    const pr = TRIP.prog, rows = R.rows, last = rows[rows.length - 1];
+    const left = pr ? Math.max(0, last.eta - T.now()) : null;
+    return `<div class="tripbox"><p><b>Yolculuk sürüyor</b>${pr ? ` · ${Math.round(pr.km)} / ${Math.round(R.s.total / 1000)} km · kalan ${T.dur(left)} · varış ${T.hm(last.eta, last.tz)}` : ' · konum bekleniyor…'}
+      ${pr && pr.off > 2 ? `<br><span class="offr">Rotanın ${Math.round(pr.off)} km dışındasın; saatler en yakın noktaya göre.</span>` : ''}</p><button type="button" class="btn" id="tripBtn">Bitir</button></div>`;
+  }
+  function onTripPos(p) {
+    const R = S.route; if (!R || !TRIP.on) return;
+    TRIP.pos = p;
+    const now = Date.now(); if (now - TRIP.last < 20000 && TRIP.prog) return; // 20 sn'de bir yeterli
+    TRIP.last = now;
+    const pr = ROUTE.progress(R.s, p.lon, p.lat), k = 1 + (SET.traffic || 0) / 100;
+    TRIP.prog = pr;
+    // kalkış = şimdi − geçen sürüş süresi: kalan noktaların varış saatleri bugünkü konuma göre
+    S.dep = Math.round(T.now() - pr.sec * k); S.depKey = null; R.pause = null;
+    renderRoute();
+  }
+  async function startTrip() {
+    const R = S.route; if (!R) return;
+    TRIP.on = true; TRIP.prog = null; TRIP.last = 0; R.pause = null;
+    TRIP.stop = N.watch(onTripPos, (e) => { toast((e && e.message) || 'Konum alınamadı', { err: true }); });
+    try { if (navigator.wakeLock) TRIP.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* desteklenmiyor */ }
+    // hava verisini 30 dk'da bir tazele (yolculuk uzun sürebilir)
+    TRIP.wxTm = setInterval(async () => { const R2 = S.route; if (!R2) return; const pts = [...new Map(R2.s.pts.map((p) => [p.wid, p])).values()];
+      try { const m = await WX.load(pts.map((p) => ({ id: p.wid, lat: p.lat, lon: p.lon }))); m.forEach((v, k2) => R2.wx.set(k2, v)); renderRoute(); } catch (e) { /* eski veriyle devam */ } }, 30 * 60 * 1000);
+    renderRoute(); setSheet('peek');
+  }
+  function stopTrip() {
+    TRIP.on = false; TRIP.prog = null;
+    if (TRIP.stop) TRIP.stop(); TRIP.stop = null; clearInterval(TRIP.wxTm);
+    if (TRIP.wake) { TRIP.wake.release().catch(() => {}); TRIP.wake = null; }
+    if (S.route) renderRoute();
+  }
+  document.addEventListener('visibilitychange', async () => {
+    if (TRIP.on && document.visibilityState === 'visible' && navigator.wakeLock) { try { TRIP.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* */ } }
+  });
+
   /* Mola önerisi: riskli bölümden önce beklemek */
   const durTxt = (m) => (m < 60 ? `${m} dk` : m % 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m / 60} sa`);
   function breakBox() {
@@ -1001,7 +1049,7 @@
   function pickAlt(i) {
     const R = S.route; if (!R || !R.alts || !R.alts[i] || i === R.ai) return;
     if (R.hl >= 0 && ready()) map.setFeatureState({ source: 'rpts', id: R.hl }, { hl: false });
-    R.ai = i; R.s = R.alts[i]; R.hl = -1; R.pause = null; renderRoute(); fitRoute();
+    R.ai = i; R.s = R.alts[i]; R.hl = -1; R.pause = null; TRIP.last = 0; TRIP.prog = null; if (TRIP.pos) onTripPos(TRIP.pos); renderRoute(); fitRoute();
   }
   function setHL(i, scroll) {
     const R = S.route; if (!R) return;

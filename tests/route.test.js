@@ -135,3 +135,15 @@ test('MET Norway yanıtı Open-Meteo kaydına çevrilir', () => {
   assert.equal(U.risk(WX.at(e, t)).lvl, 3);
   assert.equal(WX.metCode('lightrainshowers_day'), 80);
 });
+
+test('progress: rota üzerindeki konumdan geçen süre ve rotaya uzaklık', () => {
+  const co = Array.from({ length: 101 }, (_, i) => [30 + i * 0.01, 39]);
+  const pts = [0, 50, 100].map((gi, k) => ({ gi, sec: k * 1800, km: k * 43, lon: co[gi][0], lat: 39 }));
+  const s = { coords: co, pts };
+  const p = ROUTE.progress(s, 30.25, 39.001);
+  assert.ok(Math.abs(p.sec - 900) < 1, String(p.sec));
+  assert.ok(p.off < 0.2);
+  assert.equal(p.next, 1);
+  const q = ROUTE.progress(s, 30.8, 39.1);
+  assert.ok(q.sec > 2800 && q.off > 10);
+});

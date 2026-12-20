@@ -172,6 +172,16 @@
     const low = Math.min(...e.map((r) => r.elev));
     return { top, low, up, pts: e };
   }
+  /** Yolculuk modu: konumun rota üzerindeki yeri. {sec: rotada geçen sürüş süresi, km, off: rotaya uzaklık (km), next: sıradaki nokta} */
+  function progress(s, lon, lat) {
+    const co = s.coords, k = Math.cos(lat * Math.PI / 180);
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < co.length; i++) { const dx = (co[i][0] - lon) * k, dy = co[i][1] - lat, d = dx * dx + dy * dy; if (d < bd) { bd = d; bi = i; } }
+    const pts = s.pts; let j = 1;
+    while (j < pts.length - 1 && pts[j].gi <= bi) j++;
+    const a = pts[j - 1], b = pts[j], span = Math.max(1, b.gi - a.gi), w = Math.min(1, Math.max(0, (bi - a.gi) / span));
+    return { sec: a.sec + (b.sec - a.sec) * w, km: a.km + (b.km - a.km) * w, off: Math.sqrt(bd) * 111.2, next: j, ci: bi };
+  }
   /** Yolculuk risk puanı: Σ seviye² × süre(saat) */
   function score(rows) {
     let sc = 0, worst = 0, missing = 0;
@@ -235,5 +245,5 @@
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, elevAdjust, profile, groups, warnings, decode, bearing };
+  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, progress, elevAdjust, profile, groups, warnings, decode, bearing };
 })();

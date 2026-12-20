@@ -35,6 +35,20 @@
     });
   }
 
+  /** Sürekli konum (yolculuk modu). cb({lat, lon, acc}); dönen fonksiyon izlemeyi durdurur. */
+  function watch(cb, onErr) {
+    let stopped = false, id = null;
+    const ok = (p) => p && p.coords && cb({ lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy });
+    if (Geo) {
+      Geo.watchPosition({ enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 }, (p, e) => { if (stopped) return; if (e) onErr && onErr(e); else ok(p); })
+        .then((x) => { id = x; if (stopped) Geo.clearWatch({ id: x }).catch(() => {}); }).catch((e) => onErr && onErr(e));
+      return () => { stopped = true; if (id != null) Geo.clearWatch({ id }).catch(() => {}); };
+    }
+    if (!navigator.geolocation) { onErr && onErr(new Error('Konum desteklenmiyor')); return () => {}; }
+    id = navigator.geolocation.watchPosition(ok, (e) => onErr && onErr(e), { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 });
+    return () => { stopped = true; navigator.geolocation.clearWatch(id); };
+  }
+
   /** Android geri tuşu. handler true dönerse olay tüketildi; değilse uygulama arka plana alınır. */
   function onBack(handler) {
     if (App) App.addListener('backButton', () => { if (!handler()) App.minimizeApp(); });
@@ -70,5 +84,5 @@
     set(k, v) { try { localStorage.setItem('yh.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } },
   };
 
-  window.NATIVE = { isNative, locate, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl };
+  window.NATIVE = { isNative, locate, watch, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl };
 })();

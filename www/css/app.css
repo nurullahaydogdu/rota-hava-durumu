@@ -178,6 +178,11 @@ svg{fill:currentColor}
 .elev{background:var(--soft);border-radius:12px;padding:10px 12px}
 .elev svg{width:100%;height:70px;display:block;color:var(--ink)}
 .elev p{margin:8px 0 0;font-size:14px}
+.tripgo{background:var(--acc-bg);color:#fff;border:0}
+.tripbox{display:flex;align-items:center;gap:10px;background:var(--soft);border:2px solid var(--acc);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
+.tripbox p{margin:0;flex:1}
+.offr{color:var(--r2t,#b45309)}
+.tl li.passed{opacity:.45}
 .brkm{color:var(--acc)!important;font-weight:600}
 .bestbox .btn{min-height:44px;flex:none;background:var(--acc-bg);color:#fff;border:0}
 .tl{list-style:none;margin:0;padding:0}

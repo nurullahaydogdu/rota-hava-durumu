@@ -30,7 +30,7 @@
 - [x] **iPhone sürümü çevrimdışı:** GitHub Pages sürümüne service worker; uygulama dosyaları ve veri paketleri önbellekten açılsın.
 - [x] **Güneşe karşı sürüş uyarısı:** Gün doğumu/batımında güneş yol yönündeyse göz kamaşması uyarısı (rota yönü + güneş konumu).
 - [x] **Rakım ve dağ geçidi:** Yol boyunca rakım profili; yüksek noktalarda kar/buzlanma riskini öne çıkar.
-- [ ] **Yolculuk modu:** Yola çıkınca konumu takip et, kalan yolun havasını ve varış saatlerini güncelle.
+- [x] **Yolculuk modu:** Yola çıkınca konumu takip et, kalan yolun havasını ve varış saatlerini güncelle.
 - [x] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
 - [x] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
 - [x] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
