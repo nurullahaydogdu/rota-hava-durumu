@@ -31,7 +31,7 @@ svg{fill:currentColor}
 .maplibregl-ctrl-top-right{top:calc(var(--sat) + 64px)}
 
 /* Üst çubuk */
-.topbar{position:fixed;top:calc(var(--sat) + 10px);left:12px;right:12px;display:flex;justify-content:center;gap:8px;z-index:5;pointer-events:none}
+.topbar{position:fixed;top:calc(var(--sat) + 10px);left:12px;right:12px;display:flex;justify-content:center;gap:8px;z-index:5;pointer-events:none;padding:0 56px}
 .topbar>*{pointer-events:auto}
 .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:14px;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,.18);width:min(320px,100%)}
 .seg button{border:0;background:none;min-height:44px;border-radius:10px;font-weight:700;font-size:16px;color:var(--mut)}
@@ -141,7 +141,22 @@ svg{fill:currentColor}
 
 #routeForm.done .ends,#routeForm.done .go,#routeForm.done .addvia{display:none}
 .editbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;font-size:16px}
-#routeForm:not(.done)+#routeOut .editbar{display:none}
+#routeForm:not(.done)+#routeOut{display:none}
+#routeForm.done~.recent{display:none}
+.editbar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rtacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#routeHead .savebar{margin-top:6px}
+.deprow .chip{padding:0 11px;font-size:13.5px}
+.rpeek{position:relative}
+.rclose{position:absolute;right:-6px;bottom:-6px;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:16px;display:grid;place-items:center}
+.rpeek .rsum{padding-right:40px}
+.opt .cnote{margin:6px 0 0}
+.tripgo{display:grid;gap:2px;justify-items:center;padding:8px 14px;line-height:1.25}
+.tripgo small{font-weight:500;font-size:12px;opacity:.9}
+.more-d{margin-top:14px;background:var(--soft);border-radius:12px}
+.more-d summary{padding:12px;font-weight:700;cursor:pointer}
+.more-d .elev{padding-top:0}
+.row-btns .btn{line-height:1.2}
 
 /* Rota özeti (peek) */
 .rpeek{display:grid;gap:6px}
@@ -229,7 +244,7 @@ svg{fill:currentColor}
   .sheet{left:12px;right:auto;top:calc(var(--sat) + 76px);bottom:12px;width:400px;height:auto;border-radius:18px;transform:none!important;padding-bottom:0}
   .sheet .grab{display:none}
   .sheet[data-state=peek] .body{overflow-y:auto}
-  .topbar{justify-content:flex-start}
+  .topbar{justify-content:flex-start;padding:0}
   .seg{width:400px}
   .legchip{left:auto;right:14px;top:auto;bottom:100px}
   .radchip{right:70px;left:auto}
@@ -271,3 +286,4 @@ svg{fill:currentColor}
 .gmopen{width:100%;display:flex;align-items:center;gap:10px;text-align:left;color:var(--ink)}
 .gmopen svg{width:22px;height:22px;color:var(--acc);flex:none}
 .gmopen small{display:block;font-weight:500;font-size:12px;color:var(--mut)}
+.gmbox .row-btns{display:flex}.gmbox .row-btns .btn{padding:0 10px}.gmbox .row-btns .pri{flex:1.6}.gmbox .row-btns .btn:not(.pri){flex:1}

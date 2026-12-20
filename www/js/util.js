@@ -141,9 +141,9 @@
     else if (c === 45 || c === 48 || (vis != null && vis < 1000)) add(2, L('Sis, görüş düşük'), '🌫');
     if (c >= 95) add(2, L('Gök gürültülü fırtına'), '⚡');
     const g = v.wind_gusts_10m || 0;
-    if (g >= 70) add(3, L('Çok kuvvetli rüzgar ({g} km/s)', { g: Math.round(g) }), '💨');
-    else if (g >= 50) add(2, L('Kuvvetli rüzgar ({g} km/s)', { g: Math.round(g) }), '💨');
-    else if (g >= 40) add(1, L('Rüzgarlı ({g} km/s)', { g: Math.round(g) }), '💨');
+    if (g >= 70) add(3, L('Çok kuvvetli rüzgar ({g} km/sa)', { g: Math.round(g) }), '💨');
+    else if (g >= 50) add(2, L('Kuvvetli rüzgar ({g} km/sa)', { g: Math.round(g) }), '💨');
+    else if (g >= 40) add(1, L('Rüzgarlı ({g} km/sa)', { g: Math.round(g) }), '💨');
     if (!snow) {
       if (p >= 4) add(2, L('Kuvvetli yağış'), '🌧');
       else if (p >= 0.3 || (v.precipitation_probability || 0) >= 60) add(1, L('Yağmur, kaygan yol'), '🌧');

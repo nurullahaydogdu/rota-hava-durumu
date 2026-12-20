@@ -163,6 +163,8 @@
   map.touchZoomRotate.disableRotation();
   if (innerWidth >= 900) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: L('Hava: Open-Meteo.com, yedek MET Norway · Sınırlar: OSM, Overture (ODbL), geoBoundaries, Natural Earth') }), 'bottom-left');
+  // dar ekranda açık kalan atıf metni konum düğmesinin altına taşıyor: kısa süre sonra (i) düğmesine küçült
+  if (innerWidth < 900) setTimeout(() => { const at = document.querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show'); if (at) at.classList.remove('maplibregl-compact-show'); }, 5000);
 
   let styleOk = false, styleTm = null;
   function armStyleTimer() { styleOk = false; clearTimeout(styleTm); styleTm = setTimeout(() => { if (!styleOk) useFallback(); }, 9000); }
@@ -422,7 +424,7 @@
       <p class="verdict" style="border-color:${U.RISK_COLORS[rk.lvl]}"><b>${U.RISK_SHAPES[rk.lvl]} ${L('Sürüş')}: ${U.RISK_LABELS[rk.lvl]}</b>${rk.reasons.length ? ' · ' + rk.reasons.map((r) => U.esc(r.why)).join(', ') : ''}</p>
       <div class="kv">
         <div><b>${pct(v.precipitation_probability)} · ${(v.precipitation || 0).toFixed(1)} mm</b><span>${L('Yağış olasılığı · miktar')}</span></div>
-        <div><b>${Math.round(v.wind_speed_10m || 0)} / ${Math.round(v.wind_gusts_10m || 0)} ${L('km/s')}</b><span>${L('Rüzgar / hamle')}</span></div>
+        <div><b>${Math.round(v.wind_speed_10m || 0)} / ${Math.round(v.wind_gusts_10m || 0)} ${L('km/sa')}</b><span>${L('Rüzgar / hamle')}</span></div>
         <div><b>${v.visibility == null ? '–' : v.visibility >= 10000 ? '10+ km' : (v.visibility / 1000).toFixed(1) + ' km'}</b><span>${L('Görüş')}</span></div>
         <div><b>${(v.snowfall || 0) > 0 ? (v.snowfall).toFixed(1) + ' cm' : L('Yok')}</b><span>${L('Kar / saat')}</span></div>
       </div>
@@ -803,10 +805,10 @@
     const R = S.route; if (!$('#saveBtn')) return;
     const def = `${shortOf(R.stops[0])} → ${shortOf(R.stops[R.stops.length - 1])}`;
     $('#saveBtn').onclick = () => { const f = $('#saveForm'); f.hidden = !f.hidden; if (!f.hidden) { const i = $('#saveName'); if (!i.value) i.value = def; i.focus(); i.select(); } };
-    const ok = () => { saveRoute(R.stops, $('#saveName').value.trim() || def); renderRouteBody(); toast(L('Rota kaydedildi')); };
+    const ok = () => { saveRoute(R.stops, $('#saveName').value.trim() || def); renderRouteHead(); toast(L('Rota kaydedildi')); };
     $('#saveOk').onclick = ok;
     $('#saveName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
-    const del = $('#saveDel'); if (del) del.onclick = () => { saveRoute(R.stops, null); scheduleReminders(true); renderRouteBody(); toast(L('Kayıtlı rota silindi')); };
+    const del = $('#saveDel'); if (del) del.onclick = () => { saveRoute(R.stops, null); scheduleReminders(true); renderRouteHead(); toast(L('Kayıtlı rota silindi')); };
     bindRemindBar();
   }
 
@@ -833,9 +835,9 @@
     $('#remOk').onclick = async () => {
       const hm = $('#remTime').value; if (!/^\d{2}:\d{2}$/.test(hm)) return;
       if (!(await N.notify.perm(true))) { toast(L('Bildirim izni verilmedi. Ayarlardan izin verebilirsiniz.'), { err: true }); return; }
-      setRemind(R0.stops, { hm }); renderRouteBody(); toast(L('Hatırlatıcı kuruldu: her gün {t}', { t: hm }));
+      setRemind(R0.stops, { hm }); renderRouteHead(); toast(L('Hatırlatıcı kuruldu: her gün {t}', { t: hm }));
     };
-    const off = $('#remOff'); if (off) off.onclick = () => { setRemind(R0.stops, null); renderRouteBody(); toast(L('Hatırlatıcı kapatıldı')); };
+    const off = $('#remOff'); if (off) off.onclick = () => { setRemind(R0.stops, null); renderRouteHead(); toast(L('Hatırlatıcı kapatıldı')); };
   }
   let remAt = 0, remBusy = false;
   async function scheduleReminders(force) {
@@ -921,7 +923,7 @@
       all.forEach((p, i) => { p.elev = el[i] == null ? null : el[i]; });
       if (wx.error) dataError(wx.error, computeRoute);
       if (TRIP.on) stopTrip();
-      S.route = { s: alts[0], alts, ai: 0, wx, hl: -1, stops };
+      S.route = { s: alts[0], alts, ai: 0, wx, hl: -1, stops }; $('#routeForm').classList.add('done');
       remember(stops); renderRoute(); fitRoute(); setSheet('peek');
       { const sv = savedOf(stops); if (sv && sv.remind) setRemind(stops, sv.remind); }
       // paketsiz bölgelerde adsız kalan noktalar: rota görünümünün karoları gelince en yakın yerleşimle adlandır
@@ -965,7 +967,6 @@
       const rows = a === R.s && !R.pause ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, opt), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
       return { sc: x.sc, worst: x.worst, sec: rows[rows.length - 1].eta - rows[0].eta, km: a.total / 1000, w };
     });
-    $('#routeForm').classList.add('done');
     drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode(); pushWidget();
   }
   function drawRoute() {
@@ -999,7 +1000,35 @@
       <div class="rhead"><span><b>${T.hm(rows[0].eta, rows[0].tz)}</b> ${U.esc(shortOf(R.stops[0]))}</span><span><b>${T.hm(last.eta, last.tz)}</b> ${U.esc(shortOf(R.stops[R.stops.length - 1]))}${tzName(last.eta, last.tz) ? ` <small class="tzl">${U.esc(tzName(last.eta, last.tz))}</small>` : ''}</span></div>
       <div class="strip" aria-hidden="true">${rows.slice(1).map((r, k) => `<i style="flex:${Math.max(1, r.sec - rows[k].sec)};background:${r.v ? U.RISK_COLORS[Math.max(r.rk.lvl, rows[k].rk.lvl)] : '#9aa6b1'}"></i>`).join('')}</div>
       <div class="rsum"><span>${Math.round(R.s.total / 1000)} km · ${T.dur(last.eta - rows[0].eta)} · ${U.esc(T.weekday(rows[0].eta))}</span>${w ? `<span class="w">${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}, ${U.esc(w.from)} ${T.hm(w.t0, w.tz)}</span>` : `<span class="w">● ${L('Önemli risk yok')}</span>`}</div>
+      ${TRIP.on ? '' : `<button type="button" class="rclose" id="peekClose" aria-label="${L('Rotayı kapat')}" title="${L('Rotayı kapat')}">✕</button>`}
     </div>`;
+    const pc = $('#peekClose'); if (pc) pc.onclick = () => clearRoute(false);
+  }
+  /* Sonuç başlığı: Yeni rota · Düzenle · Kaydet (düzenlerken: Vazgeç) */
+  function renderRouteHead() {
+    const R = S.route, el = $('#routeHead');
+    if (!R || !R.rows) { el.innerHTML = ''; return; }
+    if (!$('#routeForm').classList.contains('done')) {
+      el.innerHTML = `<div class="editbar"><span class="muted">${L('Rotayı düzenliyorsun')}</span><button type="button" class="chip" id="editCancel">${L('Vazgeç')}</button></div>`;
+      $('#editCancel').onclick = showResult;
+      return;
+    }
+    el.innerHTML = `<div class="editbar"><b>${stopsTitle(R.stops)}</b></div>
+      <div class="rtacts"><button type="button" class="chip" id="newRoute">${L('＋ Yeni rota')}</button><button type="button" class="chip" id="editRoute">${L('✎ Düzenle')}</button></div>
+      ${R.stops.some((p) => p.kind === 'gps') ? '' : saveBar()}`;
+    $('#newRoute').onclick = () => clearRoute(true);
+    $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); renderRouteHead(); setSheet('full'); };
+    bindSaveBar();
+  }
+  function showResult() { if (!S.route) return; $('#routeForm').classList.add('done'); renderRouteHead(); $('#rtBody').scrollTop = 0; }
+  /** Rota sonucunu kapatır ve forma döner. fresh: kutuları da boşaltır (Yeni rota) */
+  function clearRoute(fresh) {
+    if (TRIP.on) stopTrip();
+    S.route = null;
+    if (ready()) ['rline', 'ralt', 'rpts'].forEach((s) => map.getSource(s).setData({ type: 'FeatureCollection', features: [] }));
+    $('#routeOut').innerHTML = ''; $('#routeForm').classList.remove('done');
+    if (fresh) { S.via = []; renderVias(); setEnd('from', null); setEnd('to', null); }
+    renderRouteHead(); renderRoutePeek(); $('#rtBody').scrollTop = 0; setSheet('half');
   }
   function renderRouteBody() {
     const R = S.route, el = $('#routeOut'), rows = R.rows;
@@ -1009,19 +1038,17 @@
     const bestTxt = !best ? '' : cur > 0 && best.sc < cur * 0.7
       ? `<div class="bestbox"><p>${best.sc < 0.05 ? L('<b>{t}</b> kalkışta önemli bir risk görünmüyor.', { t: U.esc(T.full(best.dep)) }) : L('<b>{t}</b> kalkışta risk %{p} daha az.', { t: U.esc(T.full(best.dep)), p: Math.round((1 - best.sc / cur) * 100) })}</p><button class="btn" id="applyBest">${L('Uygula')}</button></div>`
       : `<div class="bestbox"><p>${L('Seçtiğin kalkış, önümüzdeki 48 saatin en iyileri arasında.')}</p></div>`;
+    renderRouteHead();
     el.innerHTML = `
-      <div class="editbar"><b>${stopsTitle(R.stops)}</b><button type="button" class="chip" id="editRoute">${L('Düzenle')}</button></div>
-      ${R.stops.some((p) => p.kind === 'gps') ? '' : saveBar()}
-      ${tripBox()}
-      <div class="warns">${R.warns.length ? R.warns.slice(0, 3).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
+      <div class="warns">${R.warns.length ? R.warns.slice(0, 2).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : `<div class="wcard okcard"><b>● ${L('Yol boyunca önemli bir hava riski görünmüyor')}</b><span>${L('Yine de yola çıkmadan önce kontrol edin.')}</span></div>`}</div>
-      ${altsBox()}
+      ${tripBox()}
       ${gmapsBox()}
+      ${altsBox()}
       ${sc.length > 1 ? `<h3 class="sec-h">${L('En iyi kalkış saati')}</h3>
       <div class="heat" id="heat">${sc.map((x, k) => { const h = T.hourOfDay(x.dep); return `<button type="button" data-dep="${x.dep}" class="${x === best ? 'star' : ''} ${Math.abs(x.dep - S.dep) < 1800 ? 'cur' : ''} ${h === 0 && k ? 'dayb' : ''}" style="background:${U.RISK_COLORS[x.worst]};opacity:${x.worst ? 0.55 + 0.45 * Math.min(1, x.sc / 4) : 0.85}" aria-label="${L('{t} kalkış, {r}', { t: U.esc(T.full(x.dep)), r: U.RISK_LABELS[x.worst] })}">${h % 6 === 0 ? `<em>${h === 0 ? U.esc(T.weekday(x.dep)) : String(h).padStart(2, '0')}</em>` : ''}</button>`; }).join('')}</div>
       ${bestTxt}` : ''}
       ${breakBox()}
-      ${elevBox()}
       <h3 class="sec-h">${L('Yol çizelgesi')}</h3>
       <ol class="tl">${R.groups.map((g) => {
         const r = g.rep, v = r.v, c = v ? U.RISK_COLORS[g.lvl] : '#9aa6b1';
@@ -1030,14 +1057,14 @@
           <span class="tm">${T.hm(g.t0, r.tz)}${g.t1 !== g.t0 ? `<small>–${T.hm(g.t1, r.tz)}</small>` : ''}${tzTag(g.t0, r.tz)}</span>
           <span class="rail${r.stop != null ? ' stop' : ''}"><i></i></span>
           <span class="nm">${U.esc(r.ad)}<small>${U.esc(r.il)} · ${Math.round(r.km)} km${r.elev != null && r.elev >= 800 ? ` · ${fmtM(r.elev)}` : ''}</small></span>
-          <span class="wx">${v ? `${r.w.e} ${U.deg(v.temperature_2m)}<small>${pct(v.precipitation_probability)} · ${Math.round(v.wind_gusts_10m || 0)} ${L('km/s')}</small>` : `<small>${L('Tahmin yok')}</small>`}</span>
+          <span class="wx">${v ? `${r.w.e} ${U.deg(v.temperature_2m)}<small>${pct(v.precipitation_probability)} · ${Math.round(v.wind_gusts_10m || 0)} ${L('km/sa')}</small>` : `<small>${L('Tahmin yok')}</small>`}</span>
           ${g.lvl > 0 ? `<span class="more"><b>${U.RISK_SHAPES[g.lvl]} ${U.esc(g.reasons.join(', '))}</b></span>` : v ? `<span class="more">${U.esc(r.w.t)}</span>` : ''}
           ${R.pause && g.idx.includes(R.pause.at) ? `<span class="more brkm">☕ ${L('{d} mola', { d: durTxt(R.pause.dur / 60) })}</span>` : ''}
         </li>`; }).join('')}</ol>
-      <p class="note">${L('Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle')}${R.stops.length > 2 ? L('; ara duraklarda bekleme süresi eklenmez') : ''}${SET.rest ? L(', her 2 saatte {m} dk mola dahil', { m: SET.rest }) : R.pause ? '' : L(', mola hariç')}${SET.traffic ? L(', sürüşe %{p} trafik payı eklendi', { p: SET.traffic }) : ''}. ${L('Noktalar ~{k} km aralıklı.', { k: SET.km })}${missing ? ' ' + L('{n} nokta 7 günlük tahmin süresinin dışında.', { n: missing }) : ''}</p>`;
-    $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); $('#from').focus(); };
+      <p class="note">${L('Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle')}${R.stops.length > 2 ? L('; ara duraklarda bekleme süresi eklenmez') : ''}${SET.rest ? L(', her 2 saatte {m} dk mola dahil', { m: SET.rest }) : R.pause ? '' : L(', mola hariç')}${SET.traffic ? L(', sürüşe %{p} trafik payı eklendi', { p: SET.traffic }) : ''}. ${L('Noktalar ~{k} km aralıklı.', { k: SET.km })}${missing ? ' ' + L('{n} nokta 7 günlük tahmin süresinin dışında.', { n: missing }) : ''}</p>
+      ${elevBox()}`;
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
-    bindGmapsBox(); bindSaveBar();
+    bindGmapsBox();
     $('#tripBtn').onclick = () => (TRIP.on ? stopTrip() : startTrip());
     $$('#alts button').forEach((b) => b.addEventListener('click', () => pickAlt(+b.dataset.a)));
     const bk = $('#brkBtn'); if (bk) bk.onclick = () => { const R2 = S.route; R2.pause = R2.pause ? null : { sec: R2.brk.sec, dur: R2.brk.min * 60, at: R2.brk.at, ad: R2.brk.ad }; renderRoute(); };
@@ -1058,14 +1085,14 @@
     const line = pf.pts.map((r, i) => `${i ? 'L' : 'M'}${X(r).toFixed(1)},${Y(r.elev).toFixed(1)}`).join('');
     const segs = pf.pts.slice(1).map((r, i) => { const a = pf.pts[i]; return `<path d="M${X(a).toFixed(1)},${Hh}L${X(a).toFixed(1)},${Y(a.elev).toFixed(1)}L${X(r).toFixed(1)},${Y(r.elev).toFixed(1)}L${X(r).toFixed(1)},${Hh}Z" fill="${r.v ? U.RISK_COLORS[Math.max(a.rk.lvl, r.rk.lvl)] : '#9aa6b1'}" opacity="0.35"/>`; }).join('');
     const t = pf.top, tr = t.rk.lvl >= 2 ? ` · <b>${U.RISK_SHAPES[t.rk.lvl]} ${U.esc(t.rk.reasons.map((x) => x.why).join(', '))}</b>` : '';
-    return `<h3 class="sec-h">${L('Rakım')}</h3><div class="elev"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="${L('Yol rakım profili')}">${segs}<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${X(t).toFixed(1)}" cy="${Y(t.elev).toFixed(1)}" r="3" fill="currentColor"/></svg>
-      <p>${L('En yüksek nokta')} <b>${U.esc(t.ad)}</b> · ${fmtM(t.elev)} (${T.hm(t.eta, t.tz)})${tr}<br><span class="muted">${L('Toplam tırmanış {m}. Yüksek kesimlerde sıcaklık rakıma göre düzeltilir.', { m: fmtM(pf.up) })}</span></p></div>`;
+    return `<details class="more-d"><summary>${L('Rakım profili')}</summary><div class="elev"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="${L('Yol rakım profili')}">${segs}<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${X(t).toFixed(1)}" cy="${Y(t.elev).toFixed(1)}" r="3" fill="currentColor"/></svg>
+      <p>${L('En yüksek nokta')} <b>${U.esc(t.ad)}</b> · ${fmtM(t.elev)} (${T.hm(t.eta, t.tz)})${tr}<br><span class="muted">${L('Toplam tırmanış {m}. Yüksek kesimlerde sıcaklık rakıma göre düzeltilir.', { m: fmtM(pf.up) })}</span></p></div></details>`;
   }
   /* ---------- Yolculuk modu: konumu izle, kalan yolun saatlerini ve havasını güncelle ---------- */
   const TRIP = { on: false, stop: null, last: 0, pos: null, prog: null, wake: null, wxTm: null };
   function tripBox() {
     const R = S.route;
-    if (!TRIP.on) return `<button type="button" class="btn wide tripgo" id="tripBtn">${L('▶ Yolculuğu başlat')}</button>`;
+    if (!TRIP.on) return `<button type="button" class="btn wide tripgo" id="tripBtn"><b>${L('▶ Yolculuğu başlat')}</b><small>${L('Yolda konumuna göre kalan süreyi ve havayı günceller')}</small></button>`;
     const pr = TRIP.prog, rows = R.rows, last = rows[rows.length - 1];
     const left = pr ? Math.max(0, last.eta - T.now()) : null;
     return `<div class="tripbox"><p><b>${L('Yolculuk sürüyor')}</b>${pr ? ` · ${Math.round(pr.km)} / ${Math.round(R.s.total / 1000)} km · ${L('kalan {d}', { d: T.dur(left) })} · ${L('varış {t}', { t: T.hm(last.eta, last.tz) })}` : ' · ' + L('konum bekleniyor…')}
@@ -1139,9 +1166,9 @@
   // SET.gmaps: -1 sorulmadı, 1 kullan, 0 kullanma. Google'dan veri okunmaz; trafik Google Maps'te görülür.
   function gmapsBox() {
     if (SET.gmaps === 0) return '';
-    if (SET.gmaps !== 1) return `<div class="gmbox ask" id="gmAsk"><p><b>${L('Trafik durumunu da görmek ister misin?')}</b>
-      ${L("Bu rotayı ara duraklarıyla birlikte Google Maps'te açabilirim; canlı trafik ve trafikli varış süresi orada görünür. Rota yalnızca sen düğmeye dokunduğunda Google Maps'e gider.")}</p>
-      <div class="row-btns"><button type="button" class="btn pri" data-gm="1">${L('Evet, Google Maps kullan')}</button><button type="button" class="btn" data-gm="0">${L('Hayır')}</button></div></div>`;
+    if (SET.gmaps !== 1) return `<div class="gmbox ask" id="gmAsk"><p><b>${L('🚦 Canlı trafik')}</b>
+      ${L("Bu uygulama trafiği göremez. Rotayı Google Maps'te açarsan trafikli süreyi orada görürsün.")}</p>
+      <div class="row-btns"><button type="button" class="btn pri" data-gm="1">${L("Google Maps'te aç")}</button><button type="button" class="btn" data-gm="0">${L('Gösterme')}</button></div></div>`;
     const R = S.route, n = R ? R.stops.length - 2 : 0;
     return `<div class="gmbox"><button type="button" class="btn gmopen" id="gmOpen">${GM_ICON}<span>${L("Google Maps'te aç")}<small>${L('Canlı trafik')}${n > 0 ? ' · ' + L('{n} ara durakla', { n }) : ''}</small></span></button></div>`;
   }
@@ -1149,7 +1176,8 @@
   function bindGmapsBox() {
     $$('#gmAsk [data-gm]').forEach((b) => b.addEventListener('click', () => {
       SET.gmaps = +b.dataset.gm; saveSet(); renderRouteBody();
-      if (SET.gmaps === 0) toast(L("Tamam. İstersen Ayarlar'dan açabilirsin."));
+      if (SET.gmaps === 1) openInGmaps();
+      else toast(L("Tamam. İstersen Ayarlar'dan açabilirsin."));
     }));
     const o = $('#gmOpen'); if (o) o.onclick = openInGmaps;
   }
@@ -1164,7 +1192,7 @@
   async function importGmaps(text) {
     if (importing) return; importing = true;
     try {
-      setMode('route'); $('#routeForm').classList.remove('done');
+      setMode('route'); $('#routeForm').classList.remove('done'); renderRouteHead();
       let url = GMAPS.findUrl(text);
       if (!url) { toast(L('Metinde Google Maps bağlantısı bulunamadı.'), { err: true }); return; }
       toast(L('Google Maps rotası okunuyor…'));
@@ -1331,6 +1359,11 @@
     for (const w of Object.keys(sugg)) if (sugg[w].open()) { sugg[w].close(); document.activeElement.blur(); return true; }
     if (S.picking) { setPicking(null); setSheet('half'); return true; }
     if (!$('#legend').hidden) { $('#legend').hidden = true; return true; }
+    // rota sonucundayken geri: düzenlemedeyse sonuca dön, değilse sonucu kapatıp forma dön (yolculuk sürerken değil)
+    if (S.mode === 'route' && S.route && !TRIP.on) {
+      if (!$('#routeForm').classList.contains('done')) showResult(); else clearRoute(false);
+      return true;
+    }
     if (!wide() && S.sheet !== 'peek') { setSheet('peek'); return true; }
     if (S.mode === 'route') { setMode('explore'); return true; }
     if (playTm) { stopPlay(); return true; }
