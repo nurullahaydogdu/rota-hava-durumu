@@ -35,6 +35,7 @@ Klasörler: `www/` web uygulaması · `android/` Android projesi · `assets/` ik
 Tarayıcıda deneme: `cd www && python3 -m http.server 8000` → `http://localhost:8000/?demo` (yapay veri).
 
 ## Yeniden derleme
+Sürüm yalnızca `package.json`'da tutulur: `npm version minor` (ya da `patch`) Android `versionName`/`versionCode`, User-Agent, service worker önbelleği ve README'yi birlikte günceller. Testler: `npm test`.
 ```bash
 npm install
 npx cap sync android

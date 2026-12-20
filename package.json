@@ -4,7 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "version": "node tools/set-version.js && git add -A android/app/build.gradle capacitor.config.json www/sw.js README.md",
+    "version:sync": "node tools/set-version.js"
   },
   "keywords": [],
   "author": "",

@@ -1196,5 +1196,9 @@
   const fontsReady = (document.fonts ? Promise.race([document.fonts.load('700 15px "Hanken Grotesk"'), new Promise((r) => setTimeout(r, 1500))]) : Promise.resolve()).catch(() => {});
   window.__fontsP = fontsReady;
   Promise.all([loadIl(), fontsReady]).then(() => { if (styleReady) addLayers(); });
+  // Tarayıcı / iPhone sürümü: çevrimdışı açılış için service worker (Android uygulamasında dosyalar zaten cihazda)
+  if (!N.isNative && 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
   window.__app = { map, S, SET, setMode, setT, setEnd, places, computeRoute, setSheet, applyCountry, renderVias, ptPlaces, curCountry, detected };
 }

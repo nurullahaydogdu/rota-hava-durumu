@@ -27,12 +27,12 @@
 ### İşler
 - [x] **Alternatif güzergahlar:** OSRM `alternatives` ile 2-3 yol al, her birinin süre ve risk skorunu yan yana göster, seçileni uygula.
 - [x] **Kayıtlı rotalar:** Rotayı adlandırıp sabitle ("Ev → İş"); son rotalardan ayrı liste, sil/yeniden adlandır.
-- [ ] **iPhone sürümü çevrimdışı:** GitHub Pages sürümüne service worker; uygulama dosyaları ve veri paketleri önbellekten açılsın.
+- [x] **iPhone sürümü çevrimdışı:** GitHub Pages sürümüne service worker; uygulama dosyaları ve veri paketleri önbellekten açılsın.
 - [x] **Güneşe karşı sürüş uyarısı:** Gün doğumu/batımında güneş yol yönündeyse göz kamaşması uyarısı (rota yönü + güneş konumu).
 - [x] **Rakım ve dağ geçidi:** Yol boyunca rakım profili; yüksek noktalarda kar/buzlanma riskini öne çıkar.
 - [ ] **Yolculuk modu:** Yola çıkınca konumu takip et, kalan yolun havasını ve varış saatlerini güncelle.
 - [x] **Mola planlayıcı:** Molayı riskli bölümden hemen önceki yerleşime öner.
-- [ ] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
+- [x] **Teknik:** Risk ve zaman hesapları için birim testleri; sürüm numarası tek yerden.
 - [x] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
 - [ ] **Yağmur radarı:** RainViewer radar katmanı (son 2 saat + kısa vadeli tahmin), aç/kapa.
 - [ ] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
