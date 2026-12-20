@@ -9,8 +9,8 @@
     GE: { tz: 'Asia/Tbilisi', bbox: [40.0, 41.05, 46.74, 43.59], file: 'data/pack-ge.js' },
   };
   let dn = null;
-  try { dn = new Intl.DisplayNames(['tr'], { type: 'region' }); } catch (e) { /* eski WebView */ }
-  const FALLBACK = { TR: 'Türkiye', BG: 'Bulgaristan', GR: 'Yunanistan', GE: 'Gürcistan', DE: 'Almanya' };
+  try { dn = new Intl.DisplayNames([window.I18N && I18N.en ? 'en' : 'tr'], { type: 'region' }); } catch (e) { /* eski WebView */ }
+  const FALLBACK = window.I18N && I18N.en ? { TR: 'Türkiye', BG: 'Bulgaria', GR: 'Greece', GE: 'Georgia', DE: 'Germany' } : { TR: 'Türkiye', BG: 'Bulgaristan', GR: 'Yunanistan', GE: 'Gürcistan', DE: 'Almanya' };
   function name(cc) {
     if (!cc) return '';
     try { const n = dn && dn.of(cc); if (n && n !== cc) return n; } catch (e) { /* */ }
@@ -52,7 +52,7 @@
   /** Ayarlar için ülke listesi (paketliler önce, sonra Türkçe ada göre) */
   function list() {
     const all = (window.WORLD || []).map((c) => c.cc).filter((cc) => !PACKED[cc]);
-    const nm = all.map((cc) => ({ cc, ad: name(cc) })).sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    const nm = all.map((cc) => ({ cc, ad: name(cc) })).sort((a, b) => a.ad.localeCompare(b.ad, window.I18N && I18N.en ? 'en' : 'tr'));
     return Object.keys(PACKED).map((cc) => ({ cc, ad: name(cc), packed: true })).concat(nm);
   }
 

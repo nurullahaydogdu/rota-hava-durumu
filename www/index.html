@@ -75,7 +75,7 @@
         <div class="gmrow" id="gmPaste" hidden>
           <input id="gmUrl" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" aria-label="Google Maps bağlantısı">
           <button type="button" class="btn pri" id="gmGo">Aktar</button>
-          <p class="muted">Google Maps'te rotayı açın, <b>Paylaş → Bağlantıyı kopyala</b> deyin ve buraya yapıştırın.</p>
+          <p class="muted" data-i18n-html>Google Maps'te rotayı açın, <b>Paylaş → Bağlantıyı kopyala</b> deyin ve buraya yapıştırın.</p>
         </div>
         <div class="deprow">
           <span class="lbl">Kalkış</span>
@@ -102,14 +102,15 @@
     <h2 id="setTitle">Ayarlar</h2>
     <div class="opt"><label for="country">Ülke</label><select id="country" class="sel"><option value="auto">Otomatik (konumdan)</option></select></div>
     <p class="muted cnote" id="countryNote"></p>
-    <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
+    <div class="opt"><span>Dil / Language</span><div class="chips" data-set="lang"><button class="chip" data-v="auto">Otomatik</button><button class="chip" data-v="tr">Türkçe</button><button class="chip" data-v="en">English</button></div></div>
+    <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light" data-i18n="Açık (tema)">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
     <div class="opt"><span>Rota nokta aralığı</span><div class="chips" data-set="km"><button class="chip" data-v="10">10 km</button><button class="chip" data-v="20">20 km</button><button class="chip" data-v="40">40 km</button></div></div>
     <div class="opt"><span>Trafik için Google Maps</span><div class="chips" data-set="gmaps"><button class="chip" data-v="-1">Her rotada sor</button><button class="chip" data-v="1">Kullan</button><button class="chip" data-v="0">Kullanma</button></div><p class="muted cnote">Açıkken rota sonucunda "Google Maps'te aç" düğmesi çıkar; canlı trafik Google Maps'te görünür. Uygulama Google'a kendiliğinden veri göndermez.</p></div>
     <div class="opt"><span>Trafik payı</span><div class="chips" data-set="traffic"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="10">%10</button><button class="chip" data-v="20">%20</button></div><p class="muted cnote">Varış saatleri trafiksiz hesaplanır; şehir içi ve yoğun saatler için sürüş süresine pay ekler.</p></div>
     <div class="opt"><span>Molalar</span><div class="chips" data-set="rest"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="15">2 saatte 15 dk</button><button class="chip" data-v="30">2 saatte 30 dk</button></div></div>
     <div class="about">
-      <p><b>Rota Hava Durumu</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM ya da gittiğiniz ülkenin kurumları) da kontrol edin.</p>
-      <p class="muted">Hava: Open-Meteo.com (CC BY 4.0), yedek: MET Norway (CC BY 4.0) · Radar: RainViewer · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps (ODbL), geoBoundaries (CC BY 3.0/4.0, kamu malı), Natural Earth · Yer arama: Open-Meteo Geocoding · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
+      <p data-i18n-html><b>Rota Hava Durumu</b> ücretsizdir, reklam içermez ve hesap istemez. Tahminler bilgi amaçlıdır; yola çıkmadan önce resmi uyarıları (MGM, KGM ya da gittiğiniz ülkenin kurumları) da kontrol edin.</p>
+      <p class="muted" data-i18n-html>Hava: Open-Meteo.com (CC BY 4.0), yedek: MET Norway (CC BY 4.0) · Radar: RainViewer · Rota: OSRM / FOSSGIS · Harita: OpenFreeMap, © OpenStreetMap katkıcıları · Sınırlar: Overture Maps (ODbL), geoBoundaries (CC BY 3.0/4.0, kamu malı), Natural Earth · Yer arama: Open-Meteo Geocoding · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Haritada hata mı var?</a></p>
     </div>
     <button class="go" id="setClose">Tamam</button>
   </div>
@@ -120,10 +121,10 @@
   <div class="card intro">
     <h2 id="introTitle">Yolculukta varacağın saatin havası</h2>
     <ol>
-      <li><b>Keşfet:</b> uzaktan iller, yaklaştıkça ilçeler. Alttaki şeritle 7 gün ileri gidebilirsin.</li>
-      <li><b>Rota:</b> nereden nereye (istersen ara duraklarla) ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
-      <li><b>Google Maps'ten:</b> Google Maps'te rotayı <i>Paylaş</i> deyip Rota Hava Durumu'nu seçersen havası burada hesaplanır.</li>
-      <li><b>En iyi kalkış:</b> önümüzdeki 48 saatte kar, buz, sis ve fırtınadan en az etkilenen saati önerir.</li>
+      <li data-i18n-html><b>Keşfet:</b> uzaktan iller, yaklaştıkça ilçeler. Alttaki şeritle 7 gün ileri gidebilirsin.</li>
+      <li data-i18n-html><b>Rota:</b> nereden nereye (istersen ara duraklarla) ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
+      <li data-i18n-html><b>Google Maps'ten:</b> Google Maps'te rotayı <i>Paylaş</i> deyip Rota Hava Durumu'nu seçersen havası burada hesaplanır.</li>
+      <li data-i18n-html><b>En iyi kalkış:</b> önümüzdeki 48 saatte kar, buz, sis ve fırtınadan en az etkilenen saati önerir.</li>
     </ol>
     <button class="go" id="introLoc">Konumumu kullan</button>
     <button class="btn wide" id="introSkip">Şimdilik geç</button>
@@ -136,6 +137,8 @@
 <script src="data/places.js"></script>
 <script src="data/style-light.js"></script>
 <script src="data/style-dark.js"></script>
+<script src="js/i18n-en.js"></script>
+<script src="js/i18n.js"></script>
 <script src="js/util.js"></script>
 <script src="js/country.js"></script>
 <script src="js/demo.js"></script>

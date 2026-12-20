@@ -71,8 +71,8 @@
 
   function limitError(kind) {
     const e = new Error(kind === 'daily'
-      ? 'Ücretsiz hava servisinin bu ağ için günlük sınırı doldu. Kayıtlı veriler gösteriliyor; farklı bir ağ (Wi‑Fi / mobil veri) deneyebilirsiniz.'
-      : 'Hava servisi şu an yoğun, biraz sonra tekrar deneyin.');
+      ? L('Ücretsiz hava servisinin bu ağ için günlük sınırı doldu. Kayıtlı veriler gösteriliyor; farklı bir ağ (Wi‑Fi / mobil veri) deneyebilirsiniz.')
+      : L('Hava servisi şu an yoğun, biraz sonra tekrar deneyin.'));
     e.limit = kind; return e;
   }
 
@@ -86,14 +86,14 @@
       await slot(points.length);
       let r;
       try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body.toString() }); }
-      catch (e) { if (attempt < 2) { await sleep(1500 * (attempt + 1)); continue; } throw new Error('Hava servisine ulaşılamadı. İnternet bağlantınızı kontrol edin.'); }
+      catch (e) { if (attempt < 2) { await sleep(1500 * (attempt + 1)); continue; } throw new Error(L('Hava servisine ulaşılamadı. İnternet bağlantınızı kontrol edin.')); }
       if (r.status === 429) {
         let reason = ''; try { reason = (await r.json()).reason || ''; } catch (e) { /* */ }
         if (/daily/i.test(reason)) { st.limited = 'daily'; st.until = Date.now() + 60 * 60 * 1000; throw limitError('daily'); }
         if (attempt < 3) { await sleep(2000 * 2 ** attempt); continue; }
         throw limitError('minute');
       }
-      if (!r.ok) { if (attempt < 1 && r.status >= 500) { await sleep(2000); continue; } throw new Error(`Hava servisi hatası (${r.status})`); }
+      if (!r.ok) { if (attempt < 1 && r.status >= 500) { await sleep(2000); continue; } throw new Error(L('Hava servisi hatası ({s})', { s: r.status })); }
       st.limited = null; st.source = 'om';
       let j = await r.json(); if (!Array.isArray(j)) j = [j];
       const now = Date.now();

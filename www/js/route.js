@@ -31,17 +31,17 @@
       lastReq = Date.now();
       try {
         const r = await fetch(s(stops) + Q(alt));
-        if (r.status === 400) { const j = await r.json().catch(() => ({})); if (j.code === 'NoRoute' || j.code === 'NoSegment') throw Object.assign(new Error(stops.length > 2 ? 'Duraklardan biri karayoluyla bağlanamıyor.' : 'Bu iki nokta arasında karayolu rotası bulunamadı.'), { final: true }); }
-        if (!r.ok) throw new Error(`Rota servisi ${r.status}`);
+        if (r.status === 400) { const j = await r.json().catch(() => ({})); if (j.code === 'NoRoute' || j.code === 'NoSegment') throw Object.assign(new Error(stops.length > 2 ? L('Duraklardan biri karayoluyla bağlanamıyor.') : L('Bu iki nokta arasında karayolu rotası bulunamadı.')), { final: true }); }
+        if (!r.ok) throw new Error(L('Rota servisi {s}', { s: r.status }));
         const j = await r.json();
-        if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw Object.assign(new Error('Rota bulunamadı.'), { final: true });
+        if (j.code !== 'Ok' || !j.routes || !j.routes.length) throw Object.assign(new Error(L('Rota bulunamadı.')), { final: true });
         const out = j.routes.slice(0, 3);
         out.forEach((rt) => { if (typeof rt.geometry === 'string') rt.geometry = { type: 'LineString', coordinates: decode(rt.geometry) }; });
         // ana rotadan %40'tan fazla uzun alternatifler anlamsız
         return out.filter((rt, i) => !i || rt.duration <= out[0].duration * 1.4);
       } catch (e) { last = e; if (e.final) throw e; }
     }
-    throw new Error('Rota hesaplanamadı. ' + (navigator.onLine === false ? 'İnternet bağlantısı yok.' : 'Rota servisi yanıt vermiyor, biraz sonra tekrar deneyin.'));
+    throw new Error(L('Rota hesaplanamadı.') + ' ' + (navigator.onLine === false ? L('İnternet bağlantısı yok.') : L('Rota servisi yanıt vermiyor, biraz sonra tekrar deneyin.')));
   }
 
   /** a→b yönü (derece, kuzeyden saat yönünde) */

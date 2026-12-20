@@ -11,16 +11,16 @@
   /** Konum: {lat, lon} ya da hata fırlatır. İzin reddi -> err.denied = true.
       opt.ask === false: izin yoksa sormadan hata (açılışta sessiz ülke tespiti için) */
   async function locate(opt = {}) {
-    const noAsk = () => { const e = new Error('Konum izni yok'); e.denied = true; e.silent = true; return e; };
+    const noAsk = () => { const e = new Error(L('Konum izni yok')); e.denied = true; e.silent = true; return e; };
     if (Geo) {
       try {
         let st = await Geo.checkPermissions();
         if (opt.ask === false && st.location !== 'granted' && st.coarseLocation !== 'granted') throw noAsk();
         if (st.location !== 'granted' && st.coarseLocation !== 'granted') st = await Geo.requestPermissions({ permissions: ['location', 'coarseLocation'] });
-        if (st.location !== 'granted' && st.coarseLocation !== 'granted') { const e = new Error('Konum izni verilmedi'); e.denied = true; throw e; }
+        if (st.location !== 'granted' && st.coarseLocation !== 'granted') { const e = new Error(L('Konum izni verilmedi')); e.denied = true; throw e; }
         const p = await Geo.getCurrentPosition({ enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
         return { lat: p.coords.latitude, lon: p.coords.longitude };
-      } catch (e) { if (e.denied) throw e; const x = new Error(e.message || 'Konum alınamadı'); x.denied = /denied|permission/i.test(e.message || ''); throw x; }
+      } catch (e) { if (e.denied) throw e; const x = new Error(e.message || L('Konum alınamadı')); x.denied = /denied|permission/i.test(e.message || ''); throw x; }
     }
     if (opt.ask === false) {
       let ok = false;
@@ -28,9 +28,9 @@
       if (!ok) throw noAsk();
     }
     return new Promise((res, rej) => {
-      if (!navigator.geolocation) return rej(new Error('Konum desteklenmiyor'));
+      if (!navigator.geolocation) return rej(new Error(L('Konum desteklenmiyor')));
       navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lon: p.coords.longitude }),
-        (e) => { const x = new Error(e.code === 1 ? 'Konum izni verilmedi' : 'Konum alınamadı'); x.denied = e.code === 1; rej(x); },
+        (e) => { const x = new Error(e.code === 1 ? L('Konum izni verilmedi') : L('Konum alınamadı')); x.denied = e.code === 1; rej(x); },
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
     });
   }
@@ -44,7 +44,7 @@
         .then((x) => { id = x; if (stopped) Geo.clearWatch({ id: x }).catch(() => {}); }).catch((e) => onErr && onErr(e));
       return () => { stopped = true; if (id != null) Geo.clearWatch({ id }).catch(() => {}); };
     }
-    if (!navigator.geolocation) { onErr && onErr(new Error('Konum desteklenmiyor')); return () => {}; }
+    if (!navigator.geolocation) { onErr && onErr(new Error(L('Konum desteklenmiyor'))); return () => {}; }
     id = navigator.geolocation.watchPosition(ok, (e) => onErr && onErr(e), { enableHighAccuracy: true, timeout: 30000, maximumAge: 10000 });
     return () => { stopped = true; navigator.geolocation.clearWatch(id); };
   }

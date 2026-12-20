@@ -1,7 +1,7 @@
 /* Risk, zaman ve rota hesapları: node --test tests/ */
 const test = require('node:test');
 const assert = require('node:assert/strict');
-require('./load').load('util.js', 'weather.js', 'route.js');
+require('./load').load('i18n-en.js', 'i18n.js', 'util.js', 'weather.js', 'route.js');
 
 const H = 3600;
 const T0 = Date.UTC(2026, 11, 21, 0, 0, 0) / 1000; // 21 Aralık 2026 03:00 TR

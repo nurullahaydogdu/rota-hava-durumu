@@ -19,7 +19,7 @@
 - [x] **Sürüm ve kılavuz:** Kılavuz 1.1.0 güncellendi; imzalı 1.1.0 APK yayınlandı (sonra 1.2.0).
 
 ### Kararlar
-- Uygulama şimdilik **kişisel kullanım** için. Arayüz Türkçe kalacak; İngilizce bu sprintte yok.
+- Uygulama şimdilik **kişisel kullanım** için. Arayüz Türkçe; Sprint 3'te İngilizce eklendi (cihaz dili Türkçe değilse otomatik İngilizce).
 - Paketli ülkeler şimdilik yalnızca **TR, BG, GR, GE**. Diğer ülkeler (ör. Almanya) dosyasız modla çalışacak.
 
 ## Sprint 3: Rota deneyimi
@@ -36,7 +36,7 @@
 - [x] **Trafik payı:** Ayarlardan varış süresine %0/10/20 pay.
 - [x] **Yağmur radarı:** RainViewer radar katmanı (en son kare, 10 dk'da bir yenilenir), aç/kapa. Ücretsiz API 2026'dan beri yalnız geçmiş 2 saat, yakınlaştırma 7.
 - [x] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
-- [ ] **İngilizce arayüz:** Dil seçimi (Türkçe/İngilizce) ve dile göre harita etiketleri.
+- [x] **İngilizce arayüz:** Dil seçimi (Otomatik/Türkçe/English, Ayarlar), dile göre harita etiketleri ve yer arama. Sözlük `www/js/i18n-en.js`, eksik çeviriyi `npm test` yakalar.
 - [ ] **Bildirimler ve widget:** Kayıtlı rota için kalkış öncesi hava bildirimi; ana ekran widget'ı.
 
 ## Ertelendi

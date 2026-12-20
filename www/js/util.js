@@ -1,6 +1,6 @@
 /* Ortak yardımcılar: zaman (ülkenin saat dilimi), hava kodları, risk skoru, harita rozetleri */
 (function () {
-  const HOUR = 3600;
+  const HOUR = 3600, LOC = (window.I18N && I18N.locale) || 'tr-TR', EN = LOC !== 'tr-TR';
   /* Saat dilimi: varsayılan Türkiye; ülke değişince T.setZone ile değişir. Yaz saati dahil
      ofsetler Intl ile hesaplanır (sabit UTC+3 yok). Fonksiyonlar isteğe bağlı tz alır (rota noktalarının yerel saati). */
   let ZONE = 'Europe/Istanbul';
@@ -17,8 +17,8 @@
     const z = tz || ZONE, k = z + '|' + kind;
     let f = fmts.get(k);
     if (!f) {
-      try { f = new Intl.DateTimeFormat('tr-TR', Object.assign({ timeZone: z }, KINDS[kind])); }
-      catch (e) { f = new Intl.DateTimeFormat('tr-TR', Object.assign({ timeZone: 'Europe/Istanbul' }, KINDS[kind])); }
+      try { f = new Intl.DateTimeFormat(LOC, Object.assign({ timeZone: z }, KINDS[kind])); }
+      catch (e) { f = new Intl.DateTimeFormat(LOC, Object.assign({ timeZone: 'Europe/Istanbul' }, KINDS[kind])); }
       fmts.set(k, f);
     }
     return f;
@@ -47,7 +47,7 @@
     'Asia/Damascus': 'Şam', 'Asia/Beirut': 'Beyrut', 'Asia/Nicosia': 'Lefkoşa', 'Asia/Famagusta': 'Lefkoşa', 'Europe/Nicosia': 'Lefkoşa', 'Europe/Copenhagen': 'Kopenhag',
     'Europe/Stockholm': 'Stockholm', 'Europe/Oslo': 'Oslo', 'Europe/Helsinki': 'Helsinki', 'Europe/Lisbon': 'Lizbon', 'Europe/Minsk': 'Minsk', 'Europe/Riga': 'Riga',
     'Europe/Vilnius': 'Vilnius', 'Europe/Tallinn': 'Tallinn', 'Europe/Bratislava': 'Bratislava' };
-  const zoneCity = (tz) => ZCITY[tz] || String(tz || '').split('/').pop().replace(/_/g, ' ');
+  const zoneCity = (tz) => (EN ? null : ZCITY[tz]) || String(tz || '').split('/').pop().replace(/_/g, ' ');
 
   const time = {
     HOUR,
@@ -75,7 +75,7 @@
     },
     dur: (sec) => {
       const m = Math.round(sec / 60), h = Math.floor(m / 60);
-      return h ? `${h} sa ${m % 60} dk` : `${m} dk`;
+      return h ? L('{h} sa {m} dk', { h, m: m % 60 }) : L('{m} dk', { m });
     },
   };
 
@@ -104,49 +104,49 @@
 
   /* WMO hava kodları -> Türkçe etiket + simge */
   function wx(code, night) {
-    if (night && code != null && code <= 2) return code === 0 ? { k: 'clear', e: '🌙', t: 'Açık' } : { k: 'part', e: '☁️', t: code === 1 ? 'Az bulutlu' : 'Parçalı bulutlu' };
-    if (code == null) return { k: 'na', e: '·', t: 'Veri yok' };
-    if (code === 0) return { k: 'clear', e: '☀️', t: 'Açık' };
-    if (code <= 2) return { k: 'part', e: '⛅', t: code === 1 ? 'Az bulutlu' : 'Parçalı bulutlu' };
-    if (code === 3) return { k: 'cloud', e: '☁️', t: 'Kapalı' };
-    if (code === 45 || code === 48) return { k: 'fog', e: '🌫️', t: code === 48 ? 'Kırağılı sis' : 'Sis' };
-    if (code === 56 || code === 57) return { k: 'frz', e: '🧊', t: 'Donan çisenti' };
-    if (code >= 51 && code <= 55) return { k: 'drz', e: '🌦️', t: 'Çisenti' };
-    if (code === 66 || code === 67) return { k: 'frz', e: '🧊', t: 'Donan yağmur' };
-    if (code >= 61 && code <= 65) return { k: 'rain', e: '🌧️', t: code === 65 ? 'Kuvvetli yağmur' : 'Yağmur' };
-    if (code >= 71 && code <= 77) return { k: 'snow', e: '🌨️', t: code === 75 ? 'Yoğun kar' : 'Kar' };
-    if (code >= 80 && code <= 82) return { k: 'shwr', e: '🌧️', t: 'Sağanak' };
-    if (code === 85 || code === 86) return { k: 'snow', e: '🌨️', t: 'Kar sağanağı' };
-    if (code >= 95) return { k: 'storm', e: '⛈️', t: 'Gök gürültülü fırtına' };
-    return { k: 'cloud', e: '☁️', t: 'Bulutlu' };
+    if (night && code != null && code <= 2) return code === 0 ? { k: 'clear', e: '🌙', t: L('Açık') } : { k: 'part', e: '☁️', t: code === 1 ? L('Az bulutlu') : L('Parçalı bulutlu') };
+    if (code == null) return { k: 'na', e: '·', t: L('Veri yok') };
+    if (code === 0) return { k: 'clear', e: '☀️', t: L('Açık') };
+    if (code <= 2) return { k: 'part', e: '⛅', t: code === 1 ? L('Az bulutlu') : L('Parçalı bulutlu') };
+    if (code === 3) return { k: 'cloud', e: '☁️', t: L('Kapalı') };
+    if (code === 45 || code === 48) return { k: 'fog', e: '🌫️', t: code === 48 ? L('Kırağılı sis') : L('Sis') };
+    if (code === 56 || code === 57) return { k: 'frz', e: '🧊', t: L('Donan çisenti') };
+    if (code >= 51 && code <= 55) return { k: 'drz', e: '🌦️', t: L('Çisenti') };
+    if (code === 66 || code === 67) return { k: 'frz', e: '🧊', t: L('Donan yağmur') };
+    if (code >= 61 && code <= 65) return { k: 'rain', e: '🌧️', t: code === 65 ? L('Kuvvetli yağmur') : L('Yağmur') };
+    if (code >= 71 && code <= 77) return { k: 'snow', e: '🌨️', t: code === 75 ? L('Yoğun kar') : L('Kar') };
+    if (code >= 80 && code <= 82) return { k: 'shwr', e: '🌧️', t: L('Sağanak') };
+    if (code === 85 || code === 86) return { k: 'snow', e: '🌨️', t: L('Kar sağanağı') };
+    if (code >= 95) return { k: 'storm', e: '⛈️', t: L('Gök gürültülü fırtına') };
+    return { k: 'cloud', e: '☁️', t: L('Bulutlu') };
   }
 
   /* Sürüş riski: 0 yok, 1 dikkat, 2 riskli, 3 tehlikeli */
   const RISK_COLORS = ['#2f9e5f', '#e2b203', '#ef7d22', '#d42f2f'];
-  const RISK_LABELS = ['Uygun', 'Dikkat', 'Riskli', 'Tehlikeli'];
+  const RISK_LABELS = [L('Uygun'), L('Dikkat'), L('Riskli'), L('Tehlikeli')];
   const RISK_SHAPES = ['●', '▲', '◆', '✖']; // renk körlüğü için şekil
   function risk(v) {
     const r = []; let lvl = 0;
     const add = (l, why, ic) => { r.push({ l, why, ic }); if (l > lvl) lvl = l; };
     if (!v) return { lvl: 0, reasons: r };
-    if (v.glare) add(1, 'Güneş karşıdan, göz kamaşması', '☀');
+    if (v.glare) add(1, L('Güneş karşıdan, göz kamaşması'), '☀');
     const c = v.weather_code, T = v.temperature_2m, p = v.precipitation || 0;
     const snow = (v.snowfall || 0) > 0.05 || (c >= 71 && c <= 77) || c === 85 || c === 86;
-    if (snow) add(3, 'Kar yağışı', '❄');
-    if (!snow && T != null && T <= 1 && (p > 0.05 || [56, 57, 66, 67].includes(c))) add(3, 'Buzlanma riski', '🧊');
-    else if (!snow && T != null && T <= 1 && v.dew_point_2m != null && T - v.dew_point_2m <= 1.5) add(1, 'Kırağı, gizli buzlanma olabilir', '🧊');
-    else if (!snow && T != null && T <= -2) add(1, 'Don, gizli buzlanma olabilir', '🧊');
+    if (snow) add(3, L('Kar yağışı'), '❄');
+    if (!snow && T != null && T <= 1 && (p > 0.05 || [56, 57, 66, 67].includes(c))) add(3, L('Buzlanma riski'), '🧊');
+    else if (!snow && T != null && T <= 1 && v.dew_point_2m != null && T - v.dew_point_2m <= 1.5) add(1, L('Kırağı, gizli buzlanma olabilir'), '🧊');
+    else if (!snow && T != null && T <= -2) add(1, L('Don, gizli buzlanma olabilir'), '🧊');
     const vis = v.visibility;
-    if ((vis != null && vis < 300)) add(3, 'Çok yoğun sis', '🌫');
-    else if (c === 45 || c === 48 || (vis != null && vis < 1000)) add(2, 'Sis, görüş düşük', '🌫');
-    if (c >= 95) add(2, 'Gök gürültülü fırtına', '⚡');
+    if ((vis != null && vis < 300)) add(3, L('Çok yoğun sis'), '🌫');
+    else if (c === 45 || c === 48 || (vis != null && vis < 1000)) add(2, L('Sis, görüş düşük'), '🌫');
+    if (c >= 95) add(2, L('Gök gürültülü fırtına'), '⚡');
     const g = v.wind_gusts_10m || 0;
-    if (g >= 70) add(3, `Çok kuvvetli rüzgar (${Math.round(g)} km/s)`, '💨');
-    else if (g >= 50) add(2, `Kuvvetli rüzgar (${Math.round(g)} km/s)`, '💨');
-    else if (g >= 40) add(1, `Rüzgarlı (${Math.round(g)} km/s)`, '💨');
+    if (g >= 70) add(3, L('Çok kuvvetli rüzgar ({g} km/s)', { g: Math.round(g) }), '💨');
+    else if (g >= 50) add(2, L('Kuvvetli rüzgar ({g} km/s)', { g: Math.round(g) }), '💨');
+    else if (g >= 40) add(1, L('Rüzgarlı ({g} km/s)', { g: Math.round(g) }), '💨');
     if (!snow) {
-      if (p >= 4) add(2, 'Kuvvetli yağış', '🌧');
-      else if (p >= 0.3 || (v.precipitation_probability || 0) >= 60) add(1, 'Yağmur, kaygan yol', '🌧');
+      if (p >= 4) add(2, L('Kuvvetli yağış'), '🌧');
+      else if (p >= 0.3 || (v.precipitation_probability || 0) >= 60) add(1, L('Yağmur, kaygan yol'), '🌧');
     }
     return { lvl, reasons: r };
   }
