@@ -18,6 +18,9 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
   **ara duraklar** (en fazla 8; ekle, sil, yukarı taşı), sınır ötesi rotada bölge adı ve yerel saat ("Sofya saati"), kalkış (Şimdi / +1 / +3 / Yarın 07:00 / Özel),
   risk renkli güzergah (kırmızı bölümler kesik çizgi), gruplanmış uyarı kartları, **en iyi kalkış saati** (48 saat) + Uygula,
   dikey yol çizelgesi, son rotalar.
+- **Sprint 3:** alternatif güzergahlar (süre + risk), kayıtlı rotalar ve günlük hatırlatıcı bildirimi, ana ekran widget'ı,
+  mola önerisi, trafik payı, göz kamaşması uyarısı, rakım profili (rakıma göre sıcaklık/kar), yolculuk modu (konuma göre canlı),
+  yağmur radarı (RainViewer), MET Norway yedeği, İngilizce arayüz, iPhone/tarayıcı sürümünde çevrimdışı açılış.
 - **Ayarlar:** tema (sistem/açık/koyu, harita da koyu olur), nokta aralığı (10/20/40 km), mola (2 saatte 15/30 dk).
 - Android geri tuşu zinciri, kenardan kenara ekran, alt sayfa (sürükle: kısa / yarım / tam), ilk açılış ekranı.
 - Çevrimdışı / servis sınırı: son 24 saatin verisi önbellekten gösterilir.

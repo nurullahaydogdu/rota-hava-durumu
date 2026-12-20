@@ -787,15 +787,17 @@
     $$('#saved .chip').forEach((b) => b.addEventListener('click', () => loadStops(r[+b.dataset.i].stops)));
   }
   function saveRoute(stops, name) {
-    const k = routeKey(stops), r = savedList().filter((x) => routeKey(x.stops) !== k);
-    if (name) r.unshift({ name: name.slice(0, 40), stops: stops.map(slim) });
+    const k = routeKey(stops), old = savedList().find((x) => routeKey(x.stops) === k), r = savedList().filter((x) => x !== old);
+    if (name) r.unshift(Object.assign({}, old || {}, { name: name.slice(0, 40), stops: stops.map(slim) }));
     N.store.set('saved', r.slice(0, 12)); renderSaved();
+    if (old && old.remind) scheduleReminders(true);
   }
   function saveBar() {
     const R = S.route, sv = R && savedOf(R.stops);
     return `<div class="savebar" id="saveBar"><button type="button" class="chip${sv ? ' on' : ''}" id="saveBtn">${sv ? '★ ' + U.esc(sv.name) : L('☆ Rotayı kaydet')}</button>
       <div class="saveform" id="saveForm" hidden><input id="saveName" maxlength="40" placeholder="${L('Ad (ör. Ev → İş)')}" aria-label="${L('Rota adı')}" value="${sv ? U.esc(sv.name) : ''}">
-      <button type="button" class="btn pri" id="saveOk">${L('Kaydet')}</button>${sv ? `<button type="button" class="btn" id="saveDel">${L('Sil')}</button>` : ''}</div></div>`;
+      <button type="button" class="btn pri" id="saveOk">${L('Kaydet')}</button>${sv ? `<button type="button" class="btn" id="saveDel">${L('Sil')}</button>` : ''}</div>
+      ${sv && N.notify.ok ? remindBar(sv) : ''}</div>`;
   }
   function bindSaveBar() {
     const R = S.route; if (!$('#saveBtn')) return;
@@ -804,7 +806,78 @@
     const ok = () => { saveRoute(R.stops, $('#saveName').value.trim() || def); renderRouteBody(); toast(L('Rota kaydedildi')); };
     $('#saveOk').onclick = ok;
     $('#saveName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } };
-    const del = $('#saveDel'); if (del) del.onclick = () => { saveRoute(R.stops, null); renderRouteBody(); toast(L('Kayıtlı rota silindi')); };
+    const del = $('#saveDel'); if (del) del.onclick = () => { saveRoute(R.stops, null); scheduleReminders(true); renderRouteBody(); toast(L('Kayıtlı rota silindi')); };
+    bindRemindBar();
+  }
+
+  /* ---------- Hatırlatıcı: kayıtlı rota için her gün kalkıştan 30 dk önce hava bildirimi (Android) ---------- */
+  // Bildirim metni önceden hesaplanır (7 günlük tahminle) ve uygulama her açıldığında güncellenir.
+  const remSample = (s) => s.pts.map((p) => ({ wid: p.wid, lat: +p.lat.toFixed(4), lon: +p.lon.toFixed(4), sec: Math.round(p.sec), km: Math.round(p.km), ad: p.ad, il: p.il, elev: p.elev == null ? null : Math.round(p.elev), brg: p.brg == null ? null : Math.round(p.brg) }));
+  function remindBar(sv) {
+    const on = !!sv.remind, hm = on ? sv.remind.hm : T.toLocalInput(S.dep).slice(11, 16);
+    return `<div class="remind"><button type="button" class="chip${on ? ' on' : ''}" id="remBtn">🔔 ${on ? U.esc(L('Her gün {t} kalkış', { t: sv.remind.hm })) : L('Hatırlatıcı')}</button>
+      <div class="saveform" id="remForm" hidden><label class="muted" for="remTime">${L('Kalkış saati')}</label><input id="remTime" type="time" value="${U.esc(hm)}">
+      <button type="button" class="btn pri" id="remOk">${L('Kur')}</button>${on ? `<button type="button" class="btn" id="remOff">${L('Kapat')}</button>` : ''}
+      <p class="muted cnote">${L('Her gün kalkıştan 30 dk önce yol boyunca beklenen hava riskini bildirir. Bildirim metni uygulamayı her açtığında güncellenir.')}</p></div></div>`;
+  }
+  function setRemind(stops, remind) {
+    const R0 = S.route, k = routeKey(stops), list = savedList();
+    const sv = list.find((x) => routeKey(x.stops) === k); if (!sv) return;
+    sv.remind = remind; sv.smp = remind && R0 && routeKey(R0.stops) === k ? remSample(R0.s) : remind ? sv.smp : null;
+    N.store.set('saved', list); scheduleReminders(true);
+  }
+  function bindRemindBar() {
+    const b = $('#remBtn'); if (!b) return;
+    const R0 = S.route;
+    b.onclick = () => { const f = $('#remForm'); f.hidden = !f.hidden; };
+    $('#remOk').onclick = async () => {
+      const hm = $('#remTime').value; if (!/^\d{2}:\d{2}$/.test(hm)) return;
+      if (!(await N.notify.perm(true))) { toast(L('Bildirim izni verilmedi. Ayarlardan izin verebilirsiniz.'), { err: true }); return; }
+      setRemind(R0.stops, { hm }); renderRouteBody(); toast(L('Hatırlatıcı kuruldu: her gün {t}', { t: hm }));
+    };
+    const off = $('#remOff'); if (off) off.onclick = () => { setRemind(R0.stops, null); renderRouteBody(); toast(L('Hatırlatıcı kapatıldı')); };
+  }
+  let remAt = 0, remBusy = false;
+  async function scheduleReminders(force) {
+    if (!N.notify.ok || remBusy || (!force && Date.now() - remAt < 3 * 3600 * 1000)) return;
+    remBusy = true; remAt = Date.now();
+    try {
+      const list = savedList().filter((x) => x.remind && x.smp && x.smp.length > 1);
+      await N.notify.cancel(N.store.get('remIds', []));
+      if (!list.length) { N.store.set('remIds', []); return; }
+      if (!(await N.notify.perm(false))) return;
+      const pts = new Map(); list.forEach((x) => x.smp.forEach((p) => pts.set(p.wid, { id: p.wid, lat: p.lat, lon: p.lon })));
+      const wx = await WX.load([...pts.values()]).catch(() => null); if (!wx) return;
+      const now = T.now(), out = [], opt = { rest: SET.rest, traffic: SET.traffic };
+      list.forEach((x, k) => {
+        const [h, m] = x.remind.hm.split(':').map(Number), s0 = { pts: x.smp };
+        for (let d = 0; d < 7; d++) {
+          const dep = today0() + d * 86400 + h * 3600 + m * 60, at = dep - 1800;
+          if (at < now + 60) continue;
+          const rows = ROUTE.evaluate(s0, wx, dep, opt); if (rows.filter((r) => !r.v).length > rows.length / 3) break;
+          const sc = ROUTE.score(rows), w = ROUTE.warnings(rows)[0], last = rows[rows.length - 1];
+          const body = (w ? `${U.RISK_SHAPES[w.lvl]} ${w.why}, ${w.from} ${T.hm(w.t0, w.tz)}` : `● ${L('Yol boyunca önemli bir hava riski görünmüyor')}`)
+            + ` · ${L('varış {t}', { t: T.hm(last.eta, last.tz) })}`;
+          out.push({ id: 7000 + k * 10 + d, at, title: `${x.name} · ${L('{t} kalkış', { t: x.remind.hm })}${sc.worst >= 2 ? ' ' + U.RISK_SHAPES[sc.worst] : ''}`, body });
+        }
+      });
+      await N.notify.schedule(out);
+      N.store.set('remIds', out.map((n) => n.id));
+    } catch (e) { console.debug('hatırlatıcı', e); }
+    finally { remBusy = false; }
+  }
+
+  /* ---------- Ana ekran widget'ı (Android): son hesaplanan rotanın özeti ---------- */
+  let widgetSig = '';
+  function pushWidget() {
+    const R0 = S.route; if (!R0 || !R0.rows || !N.isNative) return;
+    const rows = R0.rows, last = rows[rows.length - 1], w = R0.warns[0];
+    const d = { title: `${shortOf(R0.stops[0])} → ${shortOf(R0.stops[R0.stops.length - 1])}`,
+      line: `${T.weekday(rows[0].eta)} ${T.hm(rows[0].eta, rows[0].tz)} → ${T.hm(last.eta, last.tz)} · ${Math.round(R0.s.total / 1000)} km`,
+      risk: w ? `${U.RISK_SHAPES[w.lvl]} ${w.why}, ${w.from} ${T.hm(w.t0, w.tz)}` : `● ${L('Önemli risk yok')}`,
+      color: U.RISK_COLORS[R0.sc.worst] };
+    const sig = JSON.stringify(d); if (sig === widgetSig) return; widgetSig = sig;
+    N.widget(Object.assign(d, { updated: L('Güncellendi {t}', { t: T.hm(T.now()) }) }));
   }
 
   $('#routeForm').addEventListener('submit', (e) => { e.preventDefault(); computeRoute(); });
@@ -850,6 +923,7 @@
       if (TRIP.on) stopTrip();
       S.route = { s: alts[0], alts, ai: 0, wx, hl: -1, stops };
       remember(stops); renderRoute(); fitRoute(); setSheet('peek');
+      { const sv = savedOf(stops); if (sv && sv.remind) setRemind(stops, sv.remind); }
       // paketsiz bölgelerde adsız kalan noktalar: rota görünümünün karoları gelince en yakın yerleşimle adlandır
       if (all.some((p) => p.unnamed)) {
         const R = S.route;
@@ -892,7 +966,7 @@
       return { sc: x.sc, worst: x.worst, sec: rows[rows.length - 1].eta - rows[0].eta, km: a.total / 1000, w };
     });
     $('#routeForm').classList.add('done');
-    drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode();
+    drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode(); pushWidget();
   }
   function drawRoute() {
     const R = S.route; if (!R || !ready() || !R.rows) return;
@@ -1263,7 +1337,8 @@
     if (S.sel) { clearSel(); return true; }
     return false;
   });
-  N.onResume(() => { const n = T.floorHour(T.now()); if (S.t < n) setT(n); buildDays(); setT(S.t); refreshExplore(); });
+  N.onResume(() => { const n = T.floorHour(T.now()); if (S.t < n) setT(n); buildDays(); setT(S.t); refreshExplore(); scheduleReminders(false); });
+  setTimeout(() => scheduleReminders(false), 6000);
 
   /* ---------- Başlangıç ---------- */
   N.theme(isDark());

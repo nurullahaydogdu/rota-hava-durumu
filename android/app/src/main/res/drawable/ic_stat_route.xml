@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bildirim simgesi (tek renk): bulut ve yol -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M6.5,13A4.5,4.5 0,0 1,6.9 4.02,5.5 5.5,0 0,1 17.2,5.6 3.75,3.75 0,0 1,17.5 13H6.5zM7,15h2l-1.5,7h-2zM11,15h2v2h-2zM11,19h2v3h-2zM15,15h2l1.5,7h-2z"/>
+</vector>

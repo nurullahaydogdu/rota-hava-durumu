@@ -135,6 +135,9 @@ svg{fill:currentColor}
 .saveform{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .saveform input{flex:1;min-width:150px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
 .saveform .btn{min-height:44px}
+.remind{margin-top:8px}
+.remind input[type=time]{flex:0 0 auto;min-width:0;width:auto}
+.remind label{align-self:center}
 
 #routeForm.done .ends,#routeForm.done .go,#routeForm.done .addvia{display:none}
 .editbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:12px;font-size:16px}

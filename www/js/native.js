@@ -84,5 +84,25 @@
     set(k, v) { try { localStorage.setItem('yh.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } },
   };
 
-  window.NATIVE = { isNative, locate, watch, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl };
+  /* Yerel bildirimler (yalnız Android uygulaması): kayıtlı rota hatırlatıcıları */
+  const LN = plug('LocalNotifications'), RW = plug('RouteWidget');
+  const notify = {
+    ok: !!LN,
+    async perm(ask) {
+      if (!LN) return false;
+      try { let p = await LN.checkPermissions(); if (p.display !== 'granted' && ask) p = await LN.requestPermissions(); return p.display === 'granted'; }
+      catch (e) { return false; }
+    },
+    /** list: [{id, at (unix sn), title, body}] */
+    async schedule(list) {
+      if (!LN || !list.length) return;
+      await LN.schedule({ notifications: list.map((n) => ({ id: n.id, title: n.title, body: n.body, largeBody: n.body,
+        schedule: { at: new Date(n.at * 1000), allowWhileIdle: true } })) });
+    },
+    async cancel(ids) { if (LN && ids.length) await LN.cancel({ notifications: ids.map((id) => ({ id })) }).catch(() => {}); },
+  };
+  /** Ana ekran widget'ına rota özeti: {title, line, risk, color, updated} */
+  const widget = (d) => (RW ? RW.update(d).catch(() => {}) : Promise.resolve());
+
+  window.NATIVE = { isNative, locate, watch, notify, widget, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl };
 })();

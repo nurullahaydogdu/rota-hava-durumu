@@ -5,4 +5,7 @@
     <string name="package_name">com.rotahavadurumu.app</string>
     <string name="custom_url_scheme">com.rotahavadurumu.app</string>
     <string name="share_label">Rotanın havasını göster</string>
+    <string name="widget_desc">Son rotanın havası</string>
+    <string name="widget_empty_title">Rota Hava Durumu</string>
+    <string name="widget_empty_line">Bir rota hesaplayınca özeti burada görünür.</string>
 </resources>

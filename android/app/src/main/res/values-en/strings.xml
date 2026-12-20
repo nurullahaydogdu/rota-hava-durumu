@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="share_label">Show the route\'s weather</string>
+    <string name="widget_desc">Weather on your latest route</string>
+    <string name="widget_empty_line">Calculate a route to see its summary here.</string>
+</resources>

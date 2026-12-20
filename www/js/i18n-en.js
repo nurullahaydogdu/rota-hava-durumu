@@ -245,5 +245,16 @@ window.I18N_EN = {
  "Yönü değiştir": "Swap direction",
  "Google Maps bağlantısı": "Google Maps link",
  "Özel kalkış zamanı": "Custom departure time",
- "Türkiye ve komşu ülkeler için il/ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.": "Weather map for Türkiye and beyond; shows the weather at every point of your route for the time you get there."
+ "Türkiye ve komşu ülkeler için il/ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.": "Weather map for Türkiye and beyond; shows the weather at every point of your route for the time you get there.",
+ "Her gün {t} kalkış": "Daily {t} departure",
+ "Hatırlatıcı": "Reminder",
+ "Kalkış saati": "Departure time",
+ "Kur": "Set",
+ "Kapat": "Turn off",
+ "Her gün kalkıştan 30 dk önce yol boyunca beklenen hava riskini bildirir. Bildirim metni uygulamayı her açtığında güncellenir.": "Every day, 30 min before departure, notifies you of the expected weather risk along the route. The text is refreshed each time you open the app.",
+ "Bildirim izni verilmedi. Ayarlardan izin verebilirsiniz.": "Notification permission denied. You can allow it in Settings.",
+ "Hatırlatıcı kuruldu: her gün {t}": "Reminder set: daily at {t}",
+ "Hatırlatıcı kapatıldı": "Reminder turned off",
+ "{t} kalkış": "{t} departure",
+ "Güncellendi {t}": "Updated {t}"
 };
