@@ -198,6 +198,9 @@
     map.addSource('il', { type: 'geojson', data: SH.il });
     ['wxil', 'wxilce', 'wxpt', 'ralt', 'rline', 'rpts', 'ends'].forEach((s) => map.addSource(s, { type: 'geojson', data: EMPTY }));
     map.addLayer({ id: 'il-fill', type: 'fill', source: 'il', maxzoom: ZD, paint: { 'fill-color': fillColor, 'fill-opacity': dk ? 0.38 : 0.5 } }, firstSym);
+    // göller/denizler hava renginin altında kalmasın: su alanlarını il/ilçe dolgusunun üstüne yeniden çiz
+    if (map.getSource('openmaptiles') && map.getLayer('water')) map.addLayer({ id: 'water-over', type: 'fill', source: 'openmaptiles', 'source-layer': 'water',
+      filter: ['!=', ['get', 'brunnel'], 'tunnel'], paint: { 'fill-color': map.getPaintProperty('water', 'fill-color') } }, firstSym);
     map.addLayer({ id: 'il-line', type: 'line', source: 'il', paint: { 'line-color': dk ? '#8b97a3' : '#4b5560', 'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.6, 9, 1.6], 'line-opacity': 0.7 } }, firstSym);
     map.addLayer({ id: 'sel-il-line', type: 'line', source: 'il', filter: ['==', ['id'], -1], paint: { 'line-color': '#1652c0', 'line-width': 3 } });
     const sym = (id, src, extra) => map.addLayer(Object.assign({ id, type: 'symbol', source: src,
@@ -222,7 +225,7 @@
     if (!ready() || map.getSource('ilce') || !SH.ilce.features.length) return;
     const dk = isDark();
     map.addSource('ilce', { type: 'geojson', data: SH.ilce });
-    map.addLayer({ id: 'ilce-fill', type: 'fill', source: 'ilce', minzoom: ZD, paint: { 'fill-color': fillColor, 'fill-opacity': dk ? 0.32 : 0.42 } }, 'il-line');
+    map.addLayer({ id: 'ilce-fill', type: 'fill', source: 'ilce', minzoom: ZD, paint: { 'fill-color': fillColor, 'fill-opacity': dk ? 0.32 : 0.42 } }, map.getLayer('water-over') ? 'water-over' : 'il-line');
     map.addLayer({ id: 'ilce-line', type: 'line', source: 'ilce', minzoom: ZD - 0.6, paint: { 'line-color': dk ? '#6b7682' : '#7b8794', 'line-width': 0.6, 'line-opacity': 0.6 } }, 'il-line');
     map.addLayer({ id: 'sel-line', type: 'line', source: 'ilce', filter: ['==', ['id'], -1], paint: { 'line-color': '#1652c0', 'line-width': 3 } }, 'wx-il');
     applyMode(); renderExplore();
