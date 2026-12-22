@@ -23,6 +23,7 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
   yağmur radarı (RainViewer), MET Norway yedeği, İngilizce arayüz, iPhone/tarayıcı sürümünde çevrimdışı açılış.
 - **Canlı trafik (isteğe bağlı):** Ayarlar'dan açılır, kullanıcının kendi ücretsiz TomTom anahtarıyla çalışır; varış saatleri trafiğe göre
   hesaplanır, yavaşlayan yollar haritada görünür. TR, BG, GR kapsamda; Gürcistan'da trafik verisi yok.
+- **Google Maps ve Yandex:** rotayı duraklarıyla orada aç (canlı trafik); orada **Paylaş** deyip ya da bağlantıyı yapıştırarak rotayı buraya aktar.
 - **Ayarlar:** tema (sistem/açık/koyu, harita da koyu olur), nokta aralığı (10/20/40 km), mola (2 saatte 15/30 dk).
 - Android geri tuşu zinciri, kenardan kenara ekran, alt sayfa (sürükle: kısa / yarım / tam), ilk açılış ekranı.
 - Çevrimdışı / servis sınırı: son 24 saatin verisi önbellekten gösterilir.

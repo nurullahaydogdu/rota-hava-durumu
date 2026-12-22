@@ -61,14 +61,14 @@
   function ready() { if (Splash) Splash.hide().catch(() => {}); }
   function onResume(cb) { if (App) App.addListener('resume', cb); else document.addEventListener('visibilitychange', () => { if (!document.hidden) cb(); }); }
 
-  /* Google Maps: paylaşımla gelen metin, kısa bağlantıyı açma, rotayı Google Maps'te açma */
-  /** cb(text): uygulama Google Maps'ten "Paylaş" ile açıldığında (Android) çağrılır */
+  /* Google Maps ve Yandex: paylaşımla gelen metin, kısa bağlantıyı açma, rotayı orada açma */
+  /** cb(text): uygulama Google Maps ya da Yandex'ten "Paylaş" ile açıldığında (Android) çağrılır */
   function onShared(cb) {
     if (!GM) return;
     const take = () => GM.takeShared().then((r) => { if (r && r.text) cb(r.text); }).catch(() => {});
     GM.addListener('shared', take); take();
   }
-  /** maps.app.goo.gl kısa bağlantısını uzun adrese çevirir. Tarayıcıda (CORS) mümkün değil: null döner. */
+  /** Kısa bağlantıyı (maps.app.goo.gl, yandex) uzun adrese çevirir. Tarayıcıda (CORS) mümkün değil: null döner. */
   async function expandUrl(url) {
     if (!GM) return null;
     const r = await GM.expand({ url }); return (r && r.url) || null;

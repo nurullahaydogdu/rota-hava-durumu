@@ -72,11 +72,11 @@
           <button type="button" id="swap" class="swap" aria-label="Yönü değiştir">⇅</button>
         </div>
         <button type="button" class="addvia" id="addVia">＋ Ara durak ekle</button>
-        <button type="button" class="addvia gmpaste" id="gmPasteBtn">Google Maps rotasını yapıştır</button>
+        <button type="button" class="addvia gmpaste" id="gmPasteBtn">Google Maps / Yandex rotası yapıştır</button>
         <div class="gmrow" id="gmPaste" hidden>
-          <input id="gmUrl" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" aria-label="Google Maps bağlantısı">
+          <input id="gmUrl" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/…" aria-label="Google Maps ya da Yandex bağlantısı">
           <button type="button" class="btn pri" id="gmGo">Aktar</button>
-          <p class="muted" data-i18n-html>Google Maps'te rotayı açın, <b>Paylaş → Bağlantıyı kopyala</b> deyin ve buraya yapıştırın.</p>
+          <p class="muted" data-i18n-html>Google Maps ya da Yandex'te rotayı açın, <b>Paylaş → Bağlantıyı kopyala</b> deyin ve buraya yapıştırın.</p>
         </div>
         <div class="deprow">
           <span class="lbl">Kalkış</span>
@@ -106,7 +106,7 @@
     <div class="opt"><span>Dil / Language</span><div class="chips" data-set="lang"><button class="chip" data-v="auto">Otomatik</button><button class="chip" data-v="tr">Türkçe</button><button class="chip" data-v="en">English</button></div></div>
     <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light" data-i18n="Açık (tema)">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
     <div class="opt"><span>Rota nokta aralığı</span><div class="chips" data-set="km"><button class="chip" data-v="10">10 km</button><button class="chip" data-v="20">20 km</button><button class="chip" data-v="40">40 km</button></div><p class="muted cnote">Rotada kaç km'de bir hava gösterileceği. Küçük aralık daha ayrıntılıdır ama daha geç yüklenir.</p></div>
-    <div class="opt"><span>Trafik için Google Maps</span><div class="chips" data-set="gmaps"><button class="chip" data-v="-1">Her rotada sor</button><button class="chip" data-v="1">Kullan</button><button class="chip" data-v="0">Kullanma</button></div><p class="muted cnote" data-i18n-html>Bu uygulama canlı trafiği göremez. <b>Kullan</b> seçiliyse rota sonucunda "Google Maps'te aç" düğmesi çıkar: rotan duraklarıyla Google Maps'te açılır, trafikli süreyi orada görürsün. <b>Her rotada sor</b> seçiliyse sonuçta bir kez sorulur. Rota Google'a yalnızca düğmeye dokunduğunda gider.</p></div>
+    <div class="opt"><span>Rotayı başka haritada aç</span><div class="chips" data-set="nav"><button class="chip" data-v="both">İkisi</button><button class="chip" data-v="google">Google</button><button class="chip" data-v="yandex">Yandex</button><button class="chip" data-v="none">Gösterme</button></div><p class="muted cnote">Rota sonucunda çıkan düğmeler. Rotan duraklarıyla birlikte seçtiğin haritada açılır, canlı trafiği orada görürsün. Rota yalnızca düğmeye dokunduğunda gönderilir.</p></div>
     <div class="opt"><span>Canlı trafik</span><div class="chips" data-set="live"><button class="chip" data-v="0" data-i18n="Kapalı (seçenek)">Kapalı</button><button class="chip" data-v="1" data-i18n="Açık (seçenek)">Açık</button></div><p class="muted cnote">Açıkken varış saatleri trafiğe göre hesaplanır, yavaşlayan yollar haritada renkli görünür. Rota güzergahın TomTom'a gönderilir.</p>
       <div id="ttBox" hidden><div class="ttrow"><input id="ttKey" type="text" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API anahtarı" aria-label="TomTom API anahtarı"><button type="button" class="btn" id="ttSave">Kaydet ve dene</button></div><p class="cnote" id="ttState" role="status"></p><p class="muted cnote" data-i18n-html>Ücretsiz anahtar: <a href="https://developer.tomtom.com" target="_blank" rel="noopener">developer.tomtom.com</a>. Anahtar yalnızca bu cihazda saklanır.</p></div></div>
     <div class="opt"><span>Trafik payı</span><div class="chips" data-set="traffic"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="10">%10</button><button class="chip" data-v="20">%20</button></div><p class="muted cnote">Varış saatleri boş yola göre hesaplanır. Trafik payı sürüş süresini uzatır, böylece varış saatleri ve o saatlerin havası daha gerçekçi olur. Örnek: 5 saatlik yol %20 payla 6 saat sürer.</p></div>
@@ -126,7 +126,7 @@
     <ol>
       <li data-i18n-html><b>Keşfet:</b> uzaktan iller, yaklaştıkça ilçeler. Alttaki şeritle 7 gün ileri gidebilirsin.</li>
       <li data-i18n-html><b>Rota:</b> nereden nereye (istersen ara duraklarla) ve ne zaman çıkacağını seç; her nokta oraya varacağın saatin havasıyla gösterilir.</li>
-      <li data-i18n-html><b>Google Maps'ten:</b> Google Maps'te rotayı <i>Paylaş</i> deyip Rota Hava Durumu'nu seçersen havası burada hesaplanır.</li>
+      <li data-i18n-html><b>Google Maps ya da Yandex'ten:</b> orada rotayı <i>Paylaş</i> deyip Rota Hava Durumu'nu seçersen havası burada hesaplanır.</li>
       <li data-i18n-html><b>En iyi kalkış:</b> önümüzdeki 48 saatte kar, buz, sis ve fırtınadan en az etkilenen saati önerir.</li>
     </ol>
     <button class="go" id="introLoc">Konumumu kullan</button>

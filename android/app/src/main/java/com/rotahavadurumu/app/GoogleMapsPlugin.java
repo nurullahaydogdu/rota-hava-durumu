@@ -16,11 +16,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Google Haritalar köprüsü.
- * - Google Maps'ten "Paylaş" ile gönderilen metni (ACTION_SEND text/plain) uygulamaya iletir.
- * - Kısa paylaşım bağlantısını (maps.app.goo.gl) yönlendirmeleri izleyerek uzun adrese çevirir.
- * - Rotayı Google Maps uygulamasında açar (yoksa tarayıcıda).
- * Google'dan trafik ya da başka veri okunmaz.
+ * Google Haritalar ve Yandex Haritalar köprüsü.
+ * - Google Maps ya da Yandex'ten "Paylaş" ile gönderilen metni (ACTION_SEND text/plain) uygulamaya iletir.
+ * - Kısa paylaşım bağlantısını (maps.app.goo.gl, yandex.com.tr/maps/-/...) yönlendirmeleri izleyerek uzun adrese çevirir.
+ * - Rotayı Google Maps ya da Yandex Haritalar uygulamasında açar (yoksa tarayıcıda).
+ * Bunlardan trafik ya da başka veri okunmaz.
  */
 @CapacitorPlugin(name = "GoogleMaps")
 public class GoogleMapsPlugin extends Plugin {
@@ -28,6 +28,9 @@ public class GoogleMapsPlugin extends Plugin {
     private static final String MAPS_PKG = "com.google.android.apps.maps";
     private static final Pattern HOST_OK = Pattern.compile("^(maps\\.app\\.goo\\.gl|goo\\.gl|g\\.co|([a-z0-9-]+\\.)*google\\.[a-z.]+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern MAPS_URL = Pattern.compile("https://(www\\.|maps\\.)?google\\.[a-z.]+/maps[^\\s\"'<>\\\\]*", Pattern.CASE_INSENSITIVE);
+
+    private static final String YANDEX_PKG = "ru.yandex.yandexmaps";
+    private static final Pattern YANDEX_HOST = Pattern.compile("^(www\\.|maps\\.)?yandex\\.(com\\.tr|[a-z]{2,3})$", Pattern.CASE_INSENSITIVE);
 
     private String pending;
 
@@ -72,7 +75,9 @@ public class GoogleMapsPlugin extends Plugin {
                 String u = start;
                 for (int hop = 0; hop < 8; hop++) {
                     URL url = new URL(u);
-                    if (!"https".equals(url.getProtocol()) || !HOST_OK.matcher(url.getHost()).matches()) break;
+                    boolean yandex = YANDEX_HOST.matcher(url.getHost()).matches();
+                    if (!"https".equals(url.getProtocol()) || !(yandex || HOST_OK.matcher(url.getHost()).matches())) break;
+                    if (yandex && !url.getPath().contains("/-/")) break; // uzun Yandex adresi: rtext içinde
                     if (url.getHost().matches("(?i)^(www\\.|maps\\.)?google\\.[a-z.]+$") && url.getPath().startsWith("/maps")) break;
                     HttpURLConnection c = (HttpURLConnection) url.openConnection();
                     c.setInstanceFollowRedirects(false);
@@ -86,6 +91,7 @@ public class GoogleMapsPlugin extends Plugin {
                         c.disconnect();
                         continue;
                     }
+                    if (yandex) { c.disconnect(); break; }
                     // Yönlendirme yoksa sayfanın içindeki ilk Google Maps adresini ara
                     String body = read(c, 300_000);
                     c.disconnect();
@@ -115,16 +121,17 @@ public class GoogleMapsPlugin extends Plugin {
         }
     }
 
-    /** Bağlantıyı Google Maps uygulamasında açar; uygulama yoksa varsayılan tarayıcıda. { app: bool } */
+    /** Bağlantıyı Google Maps ya da Yandex Haritalar uygulamasında açar; uygulama yoksa varsayılan tarayıcıda. { app: bool } */
     @PluginMethod
     public void open(PluginCall call) {
         String u = call.getString("url");
-        if (u == null || !u.startsWith("https://www.google.com/maps/")) { call.reject("Geçersiz bağlantı"); return; }
+        boolean yandex = u != null && u.startsWith("https://yandex.com.tr/maps/");
+        if (u == null || !(yandex || u.startsWith("https://www.google.com/maps/"))) { call.reject("Geçersiz bağlantı"); return; }
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u));
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         JSObject r = new JSObject();
         try {
-            i.setPackage(MAPS_PKG);
+            i.setPackage(yandex ? YANDEX_PKG : MAPS_PKG);
             getActivity().startActivity(i);
             r.put("app", true);
         } catch (ActivityNotFoundException e) {

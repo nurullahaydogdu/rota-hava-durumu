@@ -9,7 +9,9 @@
   const DEMO = /[?&]demo\b/.test(location.search);
 
   /* ---------- Ayarlar ---------- */
-  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, gmaps: -1, traffic: 0, live: 0, ttKey: '', lang: 'auto' }, N.store.get('settings', {}));
+  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, nav: 'both', traffic: 0, live: 0, ttKey: '', lang: 'auto' }, N.store.get('settings', {}));
+  if (SET.gmaps === 0 && SET.nav === 'both') SET.nav = 'none'; // 1.3 ayarı: Google Maps kullanma
+  delete SET.gmaps;
   const saveSet = () => N.store.set('settings', SET);
   const mqDark = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => SET.theme === 'dark' || (SET.theme === 'system' && mqDark.matches);
@@ -1208,50 +1210,41 @@
     $$('.tl li').forEach((li) => { const on = g && +li.dataset.i === g.rep.i; li.classList.toggle('hl', on); if (on && scroll) li.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
   }
 
-  /* ---------- Google Maps: trafik için rotayı açma, paylaşılan rotayı içe aktarma ---------- */
-  // SET.gmaps: -1 sorulmadı, 1 kullan, 0 kullanma. Google'dan veri okunmaz; trafik Google Maps'te görülür.
+  /* ---------- Google Maps ve Yandex: rotayı orada açma, oradan paylaşılan rotayı içe aktarma ---------- */
+  // SET.nav: sonuçtaki düğmeler: both | google | yandex | none
   function gmapsBox() {
-    if (SET.gmaps === 0) return '';
-    if (SET.gmaps !== 1) return `<div class="gmbox ask" id="gmAsk"><p><b>${L('🚦 Canlı trafik')}</b>
-      ${L("Bu uygulama trafiği göremez. Rotayı Google Maps'te açarsan trafikli süreyi orada görürsün.")}</p>
-      <div class="row-btns"><button type="button" class="btn pri" data-gm="1">${L("Google Maps'te aç")}</button><button type="button" class="btn" data-gm="0">${L('Gösterme')}</button></div></div>`;
-    const R = S.route, n = R ? R.stops.length - 2 : 0;
-    return `<div class="gmbox"><button type="button" class="btn gmopen" id="gmOpen">${GM_ICON}<span>${L("Google Maps'te aç")}<small>${L('Canlı trafik')}${n > 0 ? ' · ' + L('{n} ara durakla', { n }) : ''}</small></span></button></div>`;
+    if (SET.nav === 'none') return '';
+    const btn = (k, name) => (SET.nav === 'both' || SET.nav === k ? `<button type="button" class="btn" data-nav="${k}">${PIN}<span>${name}</span></button>` : '');
+    return `<div class="gmbox"><p>${L('Bu rotayı aç (canlı trafikle)')}</p><div class="navbtns">${btn('google', 'Google Maps')}${btn('yandex', 'Yandex')}</div></div>`;
   }
-  const GM_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>';
-  function bindGmapsBox() {
-    $$('#gmAsk [data-gm]').forEach((b) => b.addEventListener('click', () => {
-      SET.gmaps = +b.dataset.gm; saveSet(); renderRouteBody();
-      if (SET.gmaps === 1) openInGmaps();
-      else toast(L("Tamam. İstersen Ayarlar'dan açabilirsin."));
-    }));
-    const o = $('#gmOpen'); if (o) o.onclick = openInGmaps;
-  }
-  function openInGmaps() {
+  function bindGmapsBox() { $$('.gmbox [data-nav]').forEach((b) => b.addEventListener('click', () => openInNav(b.dataset.nav))); }
+  function openInNav(k) {
     const R = S.route; if (!R) return;
-    if (R.stops.length - 2 > 9) toast(L('Google Maps en fazla 9 ara durak gösterebilir.'));
-    N.openUrl(GMAPS.dirUrl(R.stops));
+    if (k === 'google' && R.stops.length - 2 > 9) toast(L('Google Maps en fazla 9 ara durak gösterebilir.'));
+    N.openUrl(k === 'yandex' ? GMAPS.yandexUrl(R.stops) : GMAPS.dirUrl(R.stops));
   }
 
-  /** Google Maps'ten paylaşılan ya da yapıştırılan bağlantıdaki rotayı forma aktarır ve hesaplar */
+  /** Google Maps ya da Yandex'ten paylaşılan ya da yapıştırılan bağlantıdaki rotayı forma aktarır ve hesaplar */
   let importing = false;
   async function importGmaps(text) {
     if (importing) return; importing = true;
     try {
       setMode('route'); $('#routeForm').classList.remove('done'); renderRouteHead();
       let url = GMAPS.findUrl(text);
-      if (!url) { toast(L('Metinde Google Maps bağlantısı bulunamadı.'), { err: true }); return; }
-      toast(L('Google Maps rotası okunuyor…'));
+      if (!url) { toast(L('Metinde Google Maps ya da Yandex bağlantısı bulunamadı.'), { err: true }); return; }
+      toast(L('Rota okunuyor…'));
       if (GMAPS.isShort(url)) {
         const long = await busy(N.expandUrl(url)).catch(() => null);
         if (!long) {
-          toast(N.isNative ? L('Bağlantı açılamadı. İnternet bağlantınızı kontrol edin.') : L("Kısa bağlantı (maps.app.goo.gl) tarayıcı sürümünde açılamıyor. Bağlantıyı Safari'de açın, adres çubuğundaki uzun adresi kopyalayıp buraya yapıştırın."), { err: true });
+          toast(N.isNative ? L('Bağlantı açılamadı. İnternet bağlantınızı kontrol edin.') : L('Kısa bağlantı tarayıcı sürümünde açılamıyor. Bağlantıyı tarayıcıda açın, adres çubuğundaki uzun adresi kopyalayıp buraya yapıştırın.'), { err: true });
           return;
         }
         url = long;
       }
       const r = GMAPS.parse(url);
       if (!r || r.stops.length < 2) { toast(L('Bu bağlantıdan rota okunamadı.'), { err: true }); return; }
+      // Sürüklenen yol noktaları sığmıyorsa asıl ara duraklara yer aç
+      if (r.stops.length - 2 > MAX_VIA) r.stops = r.stops.filter((s) => !s.shape);
       // Tek yer paylaşıldıysa ve adı bağlantıda yoksa, paylaşım metninin ilk satırı yerin adıdır
       const last = r.stops[r.stops.length - 1], first = String(text).split('\n')[0].trim();
       if (!r.dir && !last.name && first && !/https?:/i.test(first)) last.name = first.slice(0, 80);
@@ -1276,7 +1269,7 @@
       S.from = S.to = null; $('#from').value = $('#to').value = '';
       if (out[0]) setEnd('from', out[0]);
       setEnd('to', out[out.length - 1]);
-      if (!S.from) { setSheet('full'); toast(L("Varış Google Maps'ten alındı. Başlangıcı seçin.")); $('#from').focus(); return; }
+      if (!S.from) { setSheet('full'); toast(L('Varış alındı. Başlangıcı seçin.')); $('#from').focus(); return; }
       $('#toast').hidden = true;
       await computeRoute();
     } finally { importing = false; }
@@ -1306,12 +1299,12 @@
     const box = $('#gmPaste'); box.hidden = !box.hidden;
     if (box.hidden) return;
     const inp = $('#gmUrl'); inp.value = '';
-    try { if (navigator.clipboard && navigator.clipboard.readText) { const t = await navigator.clipboard.readText(); if (GMAPS.findUrl(t)) inp.value = t.trim(); } } catch (e) { /* izin yok: elle yapıştırılır */ }
+    try { if (navigator.clipboard && navigator.clipboard.readText) { const t = await navigator.clipboard.readText(); if (GMAPS.findUrl(t)) { inp.value = t.trim(); importGmaps(t); return; } } } catch (e) { /* izin yok: elle yapıştırılır */ }
     inp.focus();
   });
   $('#gmGo').addEventListener('click', () => { const v = $('#gmUrl').value.trim(); if (v) importGmaps(v); else $('#gmUrl').focus(); });
   $('#gmUrl').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#gmGo').click(); } });
-  // Android: Google Maps > Paylaş > Rota Hava Durumu
+  // Android: Google Maps / Yandex > Paylaş > Rota Hava Durumu
   N.onShared((t) => importGmaps(t));
   // Tarayıcı/PWA paylaşım hedefi (manifest share_target): ?st=başlık&sx=metin&su=bağlantı
   (() => {
@@ -1386,11 +1379,11 @@
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
   $$('#settings [data-set] .chip').forEach((b) => b.addEventListener('click', () => {
     const k = b.parentElement.dataset.set, old = SET[k];
-    SET[k] = k === 'theme' || k === 'lang' ? b.dataset.v : +b.dataset.v; saveSet(); renderSettings();
+    SET[k] = k === 'theme' || k === 'lang' || k === 'nav' ? b.dataset.v : +b.dataset.v; saveSet(); renderSettings();
     if (k === 'lang' && old !== SET.lang) { location.reload(); return; }
     if (k === 'theme') setTheme();
     if (k === 'live') { $('#ttState').textContent = ''; liveChanged(); }
-    if ((k === 'rest' || k === 'gmaps' || k === 'traffic') && S.route) renderRoute();
+    if ((k === 'rest' || k === 'nav' || k === 'traffic') && S.route) renderRoute();
     if (k === 'km' && S.route && old !== SET.km) computeRoute();
   }));
   function liveChanged() { applyFlow(); if (S.route) { S.route.liveKey = null; renderRoute(); } }

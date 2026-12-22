@@ -1,20 +1,25 @@
-/* Google Haritalar köprüsü: rotayı Google Maps'te açma bağlantısı ve paylaşılan Google Maps bağlantısını okuma.
-   Google'ın trafik verisi okunmaz; trafik, kullanıcı rotayı Google Maps'te açtığında orada görülür. */
+/* Google Haritalar ve Yandex Haritalar köprüsü: rotayı orada açan bağlantı ve oradan paylaşılan bağlantıyı okuma.
+   İkisinden de trafik verisi okunmaz; trafik, kullanıcı rotayı orada açtığında görülür. */
 (function () {
   const LL = /^\s*(-?\d{1,2}(?:\.\d+)?)\s*,\s*\+?(-?\d{1,3}(?:\.\d+)?)\s*$/;
+  const LL3 = /^\s*(-?\d{1,3}(?:\.\d+)?)\s*,\s*(-?\d{1,2}(?:\.\d+)?)/; // boylam,enlem (Yandex ll)
   const okLL = (lat, lon) => isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180;
   const SHORT = /^(maps\.app\.goo\.gl|goo\.gl|g\.co)$/i;
   const HERE = /^(konumum|mevcut konum|konumunuz|my location|your location|current location)$/i;
 
-  /** Metnin içindeki ilk Google Maps bağlantısı (paylaşım metni "Yer adı\nhttps://maps.app.goo.gl/..." gibi gelir) */
+  const YHOST = /^(www\.|maps\.)?yandex\.(com\.tr|[a-z]{2,3})$/i;
+  const YPATH = /^\/(maps|harita|navi)(\/|$)/i;
+  const isYandex = (u) => { try { const x = new URL(u); return YHOST.test(x.hostname) && (YPATH.test(x.pathname) || /^maps\./i.test(x.hostname)); } catch (e) { return false; } };
+
+  /** Metnin içindeki ilk Google Maps ya da Yandex Haritalar bağlantısı (paylaşım metni "Yer adı\nhttps://maps.app.goo.gl/..." gibi gelir) */
   function findUrl(text) {
     const all = String(text || '').match(/https?:\/\/[^\s<>"']+/gi) || [];
     const ok = all.map((u) => u.replace(/[).,;]+$/, '')).filter((u) => {
-      try { const h = new URL(u).hostname; return SHORT.test(h) || /(^|\.)google\.[a-z.]+$/i.test(h) || /^maps\.google\./i.test(h); } catch (e) { return false; }
+      try { const h = new URL(u).hostname; return isYandex(u) || SHORT.test(h) || /(^|\.)google\.[a-z.]+$/i.test(h) || /^maps\.google\./i.test(h); } catch (e) { return false; }
     });
     return ok[0] || null;
   }
-  const isShort = (u) => { try { const x = new URL(u); return SHORT.test(x.hostname) && !/^\/maps\/dir/.test(x.pathname); } catch (e) { return false; } };
+  const isShort = (u) => { try { const x = new URL(u); if (isYandex(u)) return /\/-\//.test(x.pathname); return SHORT.test(x.hostname) && !/^\/maps\/dir/.test(x.pathname); } catch (e) { return false; } };
 
   /** Onay sayfası (consent.google.com?continue=...) gibi ara adımlardan asıl adrese in */
   function unwrap(u) {
@@ -36,9 +41,57 @@
     return { name: s };
   }
 
-  /** Google Maps adresinden duraklar. Dönen: { stops: [{lat?, lon?, name?, here?}], dir: bool } ya da null */
+  /** Yandex Haritalar: ?rtext=enlem,boylam~enlem,boylam (boş ilk nokta: anlık konum); yerlerde ll=boylam,enlem */
+  function parseYandex(x) {
+    const q = x.searchParams, rt = q.get('rtext');
+    if (rt != null) {
+      const seg = rt.split('~');
+      const stops = seg.map((s, i) => (!s.trim() ? (i === 0 ? { here: true } : null) : stopOf(s))).filter(Boolean);
+      if (stops.length === 1 && !stops[0].here) stops.unshift({ here: true });
+      return stops.length >= 2 ? { stops, dir: true } : null;
+    }
+    const lonLat = (v) => { const m = String(v || '').split('~')[0].match(LL3); return m && okLL(+m[2], +m[1]) ? { lat: +m[2], lon: +m[1] } : null; };
+    const pt = lonLat(q.get('whatshere[point]')) || lonLat(q.get('poi[point]')) || lonLat(q.get('pt'));
+    const pm = x.pathname.match(/\/search\/([^/]+)/), t = (pm && dec(pm[1])) || q.get('text');
+    const s = t ? stopOf(t) : null;
+    if (s && s.lat != null) return { stops: [{ here: true }, s], dir: false };
+    const at = pt || lonLat(q.get('ll')); // ll: harita merkezi (en zayıf ipucu)
+    if (!at && !s) return null;
+    return { stops: [{ here: true }, Object.assign({ name: s ? s.name : null }, at || {})], dir: false };
+  }
+
+  /** Yol tarifi "data" alanı: her durak için bir !1mN grubu (N = gruptaki alan sayısı).
+      Grupta durağın koordinatı (bilgisayar: !2m2!1dLON!2dLAT, telefon: !8m2!3dLAT!4dLON) ve durağın ardından haritada sürüklenerek
+      eklenen noktalar (!3m4!1m2!1dLON!2dLAT!3s..) bulunur. Dönen: [{ pt, shape: [{lat, lon, shape}] }] */
+  function dirGroups(data) {
+    const t = data.split('!').filter(Boolean), out = [];
+    let i = t.findIndex((x, k) => /^4m\d+$/.test(x) && /^4m\d+$/.test(t[k + 1] || ''));
+    if (i < 0) return out;
+    const at = (k) => {
+      const lon = /^1d(-?[\d.]+)$/.exec(t[k] || ''), lat = /^2d(-?[\d.]+)$/.exec(t[k + 1] || '');
+      return lon && lat && okLL(+lat[1], +lon[1]) ? { lat: +lat[1], lon: +lon[1] } : null;
+    };
+    const at8 = (k) => { // telefon uygulaması: !8m2!3dLAT!4dLON
+      const lat = /^3d(-?[\d.]+)$/.exec(t[k] || ''), lon = /^4d(-?[\d.]+)$/.exec(t[k + 1] || '');
+      return lat && lon && okLL(+lat[1], +lon[1]) ? { lat: +lat[1], lon: +lon[1] } : null;
+    };
+    for (i += 2; i < t.length;) {
+      const m = /^1m(\d+)$/.exec(t[i]); if (!m) break;
+      const end = i + 1 + +m[1], g = { pt: null, shape: [] };
+      for (let k = i + 1; k < end; k++) {
+        if (t[k] === '2m2' && !g.pt) g.pt = at(k + 1);
+        else if (t[k] === '8m2' && !g.pt) g.pt = at8(k + 1);
+        else if (/^3m\d+$/.test(t[k]) && t[k + 1] === '1m2') { const p = at(k + 2); if (p) g.shape.push({ ...p, name: null, shape: true }); }
+      }
+      out.push(g); i = end;
+    }
+    return out;
+  }
+
+  /** Google Maps ya da Yandex adresinden duraklar. Dönen: { stops: [{lat?, lon?, name?, here?, shape?}], dir: bool } ya da null */
   function parse(u) {
     let x; try { x = new URL(unwrap(u)); } catch (e) { return null; }
+    if (isYandex(x.href)) return parseYandex(x);
     const host = x.hostname, path = x.pathname, q = x.searchParams;
     if (!/(^|\.)google\.[a-z.]+$/i.test(host) && !/^maps\.google\./i.test(host)) return null;
 
@@ -68,11 +121,14 @@
         segs.push(s);
       });
       const stops = segs.map(stopOf).filter(Boolean);
-      // data içindeki koordinatlar sırayla, koordinatı olmayan (adla gelen) duraklara aittir
-      const co = []; const re = /!1d(-?\d+(?:\.\d+)?)!2d(-?\d+(?:\.\d+)?)/g; let m;
-      while ((m = re.exec(data || dec(x.href)))) co.push({ lon: +m[1], lat: +m[2] });
-      const named = stops.filter((s) => s.name && s.lat == null);
-      if (co.length === named.length) named.forEach((s, i) => { if (okLL(co[i].lat, co[i].lon)) Object.assign(s, co[i]); });
+      const groups = dirGroups(dec(data));
+      if (groups.length === stops.length) {
+        for (let i = groups.length - 1; i >= 0; i--) {
+          const g = groups[i];
+          if (g.pt && stops[i].name && stops[i].lat == null) Object.assign(stops[i], g.pt);
+          stops.splice(i + 1, 0, ...g.shape); // sürüklenen noktalar bu duraktan sonra gelir
+        }
+      }
       if (stops.length === 1) stops.unshift({ here: true }); // yalnızca varış: başlangıç konumdur
       return stops.length >= 2 ? { stops, dir: true } : null;
     }
@@ -104,5 +160,10 @@
     return 'https://www.google.com/maps/dir/?' + q.toString().replace(/%2C/g, ',').replace(/%7C/g, '|');
   }
 
-  window.GMAPS = { findUrl, isShort, unwrap, parse, dirUrl };
+  /** Rotayı Yandex Haritalar'da açan bağlantı (https://yandex.com/dev/yandex-apps-launch-maps/) */
+  function yandexUrl(stops) {
+    return 'https://yandex.com.tr/maps/?rtext=' + stops.map((p) => `${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}`).join('~') + '&rtt=auto';
+  }
+
+  window.GMAPS = { findUrl, isShort, isYandex, unwrap, parse, dirUrl, yandexUrl };
 })();
