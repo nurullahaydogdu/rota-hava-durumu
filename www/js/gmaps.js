@@ -11,11 +11,30 @@
   const YPATH = /^\/(maps|harita|navi)(\/|$)/i;
   const isYandex = (u) => { try { const x = new URL(u); return YHOST.test(x.hostname) && (YPATH.test(x.pathname) || /^maps\./i.test(x.hostname)); } catch (e) { return false; } };
 
+  /* Uygulamanın kendi paylaşım bağlantısı: site#rota=enlem,boylam,ad~…&k=kalkış (epoch sn).
+     Duraklar # sonrasında durur, yani bağlantı açılırken sunucuya gönderilmez. */
+  const SITE = 'https://nurullahaydogdu.github.io/rota-hava-durumu/';
+  const isOwn = (u) => { try { const x = new URL(u); return x.origin + x.pathname.replace(/index\.html$/, '') === SITE && /^#rota=/.test(x.hash); } catch (e) { return false; } };
+  /** stops: [{lat, lon, name}] */
+  function shareUrl(stops, dep) {
+    const nm = (s) => encodeURIComponent(String(s || '').replace(/[~,'()]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40));
+    return `${SITE}#rota=${stops.map((p) => `${(+p.lat).toFixed(5)},${(+p.lon).toFixed(5)},${nm(p.name)}`).join('~')}${dep ? '&k=' + Math.round(dep) : ''}`;
+  }
+  /** "#rota=…" -> { stops, dir, dep } ya da null */
+  function parseShare(hash) {
+    const m = /^#rota=([^&]+)(?:&k=(\d{9,11}))?/.exec(hash || ''); if (!m) return null;
+    const stops = m[1].split(/~|%7E/i).map((s) => {
+      const a = s.replace(/%2C/gi, ',').split(','), lat = parseFloat(a[0]), lon = parseFloat(a[1]);
+      return okLL(lat, lon) ? { lat, lon, name: dec(a[2] || '').slice(0, 40) || null } : null;
+    });
+    return stops.length >= 2 && stops.every(Boolean) ? { stops, dir: true, dep: m[2] ? +m[2] : null } : null;
+  }
+
   /** Metnin içindeki ilk Google Maps ya da Yandex Haritalar bağlantısı (paylaşım metni "Yer adı\nhttps://maps.app.goo.gl/..." gibi gelir) */
   function findUrl(text) {
     const all = String(text || '').match(/https?:\/\/[^\s<>"']+/gi) || [];
     const ok = all.map((u) => u.replace(/[).,;]+$/, '')).filter((u) => {
-      try { const h = new URL(u).hostname; return isYandex(u) || SHORT.test(h) || /(^|\.)google\.[a-z.]+$/i.test(h) || /^maps\.google\./i.test(h); } catch (e) { return false; }
+      try { const h = new URL(u).hostname; return isOwn(u) || isYandex(u) || SHORT.test(h) || /(^|\.)google\.[a-z.]+$/i.test(h) || /^maps\.google\./i.test(h); } catch (e) { return false; }
     });
     return ok[0] || null;
   }
@@ -91,6 +110,7 @@
   /** Google Maps ya da Yandex adresinden duraklar. Dönen: { stops: [{lat?, lon?, name?, here?, shape?}], dir: bool } ya da null */
   function parse(u) {
     let x; try { x = new URL(unwrap(u)); } catch (e) { return null; }
+    if (isOwn(x.href)) return parseShare(x.hash);
     if (isYandex(x.href)) return parseYandex(x);
     const host = x.hostname, path = x.pathname, q = x.searchParams;
     if (!/(^|\.)google\.[a-z.]+$/i.test(host) && !/^maps\.google\./i.test(host)) return null;
@@ -165,5 +185,5 @@
     return 'https://yandex.com.tr/maps/?rtext=' + stops.map((p) => `${(+p.lat).toFixed(6)},${(+p.lon).toFixed(6)}`).join('~') + '&rtt=auto';
   }
 
-  window.GMAPS = { findUrl, isShort, isYandex, unwrap, parse, dirUrl, yandexUrl };
+  window.GMAPS = { findUrl, isShort, isYandex, unwrap, parse, dirUrl, yandexUrl, shareUrl, parseShare, SITE };
 })();

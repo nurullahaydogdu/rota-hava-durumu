@@ -66,3 +66,15 @@ test('dışa aktarılan bağlantılar geri okunabilir', () => {
   assert.deepEqual(at(GMAPS.dirUrl(st)), want);
   assert.deepEqual(at(GMAPS.yandexUrl(st)), want);
 });
+
+test('kendi paylaşım bağlantısı: duraklar, adlar ve kalkış geri okunur', () => {
+  const st = [{ lat: 41.00824, lon: 28.97836, name: 'Fatih' }, { lat: 40.73254, lon: 31.60821, name: "Bolu ~ (Merkez), O'su" }, { lat: 39.93336, lon: 32.85974, name: 'Çankaya' }];
+  const u = GMAPS.shareUrl(st, 1800000000);
+  assert.equal(GMAPS.findUrl(`Fatih → Çankaya\n436 km\n${u}`), u);
+  const r = GMAPS.parse(u);
+  assert.deepEqual(r.stops.map((s) => [s.lat, s.lon]), st.map((s) => [s.lat, s.lon]));
+  assert.deepEqual(r.stops.map((s) => s.name), ['Fatih', 'Bolu Merkez O su', 'Çankaya']);
+  assert.equal(r.dep, 1800000000);
+  assert.equal(GMAPS.parseShare('#rota=999,1,a~2,3,b'), null);
+  assert.equal(GMAPS.findUrl('https://nurullahaydogdu.github.io/baska/#rota=1,2,a~3,4,b'), null);
+});

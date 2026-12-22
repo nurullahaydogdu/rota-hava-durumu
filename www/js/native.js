@@ -79,6 +79,15 @@
     return Promise.resolve();
   }
 
+  /** Metni paylaşır. Dönen: 'shared' | 'copied' | 'cancel'; hiçbiri olmazsa hata */
+  async function share(title, text) {
+    if (GM) { await GM.share({ title, text }); return 'shared'; }
+    if (navigator.share) {
+      try { await navigator.share({ title, text }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancel'; }
+    }
+    await navigator.clipboard.writeText(text); return 'copied';
+  }
+
   const store = {
     get(k, d) { try { const v = localStorage.getItem('yh.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('yh.' + k, JSON.stringify(v)); } catch (e) { /* yok say */ } },
@@ -104,5 +113,5 @@
   /** Ana ekran widget'ına rota özeti: {title, line, risk, color, updated} */
   const widget = (d) => (RW ? RW.update(d).catch(() => {}) : Promise.resolve());
 
-  window.NATIVE = { isNative, locate, watch, notify, widget, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl };
+  window.NATIVE = { isNative, locate, watch, notify, widget, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl, share };
 })();

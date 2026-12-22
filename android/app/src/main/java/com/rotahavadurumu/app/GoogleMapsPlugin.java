@@ -121,6 +121,24 @@ public class GoogleMapsPlugin extends Plugin {
         }
     }
 
+    /** Metni Android paylaşım menüsüyle paylaşır (rota özeti ve bağlantısı) */
+    @PluginMethod
+    public void share(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null || text.isEmpty()) { call.reject("Boş metin"); return; }
+        String title = call.getString("title");
+        Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType("text/plain");
+        i.putExtra(Intent.EXTRA_TEXT, text);
+        if (title != null) i.putExtra(Intent.EXTRA_SUBJECT, title);
+        try {
+            getActivity().startActivity(Intent.createChooser(i, title));
+            call.resolve();
+        } catch (ActivityNotFoundException e) {
+            call.reject("Paylaşacak uygulama yok");
+        }
+    }
+
     /** Bağlantıyı Google Maps ya da Yandex Haritalar uygulamasında açar; uygulama yoksa varsayılan tarayıcıda. { app: bool } */
     @PluginMethod
     public void open(PluginCall call) {

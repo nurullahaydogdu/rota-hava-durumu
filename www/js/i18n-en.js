@@ -281,4 +281,7 @@ window.I18N_EN = {
  "Açık (seçenek)": "On",
  "Kaydet ve dene": "Save and test",
  "TomTom API anahtarı": "TomTom API key",
+ "↗ Paylaş": "↗ Share",
+ "Rota bağlantısı kopyalandı.": "Route link copied.",
+ "Rota paylaşılamadı.": "Could not share the route.",
 };

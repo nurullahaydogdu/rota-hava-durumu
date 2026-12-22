@@ -21,6 +21,7 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
 - **Sprint 3:** alternatif güzergahlar (süre + risk), kayıtlı rotalar ve günlük hatırlatıcı bildirimi, ana ekran widget'ı,
   mola önerisi, trafik payı, göz kamaşması uyarısı, rakım profili (rakıma göre sıcaklık/kar), yolculuk modu (konuma göre canlı),
   yağmur radarı (RainViewer), MET Norway yedeği, İngilizce arayüz, iPhone/tarayıcı sürümünde çevrimdışı açılış.
+- **Paylaş:** rota özetini ve aynı rotayı sitede açan bağlantıyı gönderir (duraklar bağlantının # kısmında, sunucuya gitmez).
 - **Canlı trafik (isteğe bağlı):** Ayarlar'dan açılır, kullanıcının kendi ücretsiz TomTom anahtarıyla çalışır; varış saatleri trafiğe göre
   hesaplanır, yavaşlayan yollar haritada görünür. TR, BG, GR kapsamda; Gürcistan'da trafik verisi yok.
 - **Google Maps ve Yandex:** rotayı duraklarıyla orada aç (canlı trafik); orada **Paylaş** deyip ya da bağlantıyı yapıştırarak rotayı buraya aktar.

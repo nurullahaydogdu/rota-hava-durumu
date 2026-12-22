@@ -1061,8 +1061,9 @@
       return;
     }
     el.innerHTML = `<div class="editbar"><b>${stopsTitle(R.stops)}</b></div>
-      <div class="rtacts"><button type="button" class="chip" id="newRoute">${L('＋ Yeni rota')}</button><button type="button" class="chip" id="editRoute">${L('✎ Düzenle')}</button></div>
+      <div class="rtacts"><button type="button" class="chip" id="newRoute">${L('＋ Yeni rota')}</button><button type="button" class="chip" id="editRoute">${L('✎ Düzenle')}</button><button type="button" class="chip" id="shareRoute">${L('↗ Paylaş')}</button></div>
       ${R.stops.some((p) => p.kind === 'gps') ? '' : saveBar()}`;
+    $('#shareRoute').onclick = shareRoute;
     $('#newRoute').onclick = () => clearRoute(true);
     $('#editRoute').onclick = () => { $('#routeForm').classList.remove('done'); renderRouteHead(); setSheet('full'); };
     bindSaveBar();
@@ -1224,6 +1225,19 @@
     N.openUrl(k === 'yandex' ? GMAPS.yandexUrl(R.stops) : GMAPS.dirUrl(R.stops));
   }
 
+  /** Rota özetini ve aynı rotayı açan bağlantıyı paylaşır */
+  async function shareRoute() {
+    const R = S.route; if (!R || !R.rows) return;
+    // "Konumum" alıcıda anlamsız: yerin adı yazılır
+    const st = R.stops.map((p) => ({ lat: p.lat, lon: p.lon, name: p.kind === 'gps' ? String(p.il || '').split(',')[0] : p.ad }));
+    const a = R.rows[0], z = R.rows[R.rows.length - 1], w = R.warns[0], title = `${st[0].name} → ${st[st.length - 1].name}`;
+    const text = [title, `${Math.round(R.s.total / 1000)} km · ${T.dur(z.eta - a.eta)} · ${L('{t} kalkış', { t: T.full(a.eta) })} · ${L('varış {t}', { t: T.hm(z.eta, z.tz) })}`,
+      w ? `${U.RISK_SHAPES[w.lvl]} ${w.why}, ${w.from} ${T.hm(w.t0, w.tz)}` : `● ${L('Yol boyunca önemli bir hava riski görünmüyor')}`,
+      GMAPS.shareUrl(st, a.eta)].join('\n');
+    try { if (await N.share(title, text) === 'copied') toast(L('Rota bağlantısı kopyalandı.')); }
+    catch (e) { toast(L('Rota paylaşılamadı.'), { err: true }); }
+  }
+
   /** Google Maps ya da Yandex'ten paylaşılan ya da yapıştırılan bağlantıdaki rotayı forma aktarır ve hesaplar */
   let importing = false;
   async function importGmaps(text) {
@@ -1271,6 +1285,7 @@
       setEnd('to', out[out.length - 1]);
       if (!S.from) { setSheet('full'); toast(L('Varış alındı. Başlangıcı seçin.')); $('#from').focus(); return; }
       $('#toast').hidden = true;
+      if (r.dep > T.now()) setDep(r.dep, null);
       await computeRoute();
     } finally { importing = false; }
   }
@@ -1314,6 +1329,15 @@
     history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
     setTimeout(() => importGmaps(t), 300);
   })();
+
+  // Uygulamanın kendi paylaşım bağlantısıyla açılış: …#rota=…
+  function openShared() {
+    if (!GMAPS.parseShare(location.hash)) return;
+    const u = GMAPS.SITE + location.hash;
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => { $('#intro').hidden = true; importGmaps(u); }, 300);
+  }
+  addEventListener('hashchange', openShared); openShared();
 
   /* ---------- Ülke: tespit ve seçim ---------- */
   /** Saat dilimini değiştirir; zaman şeridi ve kalkış yeniden kurulur */
