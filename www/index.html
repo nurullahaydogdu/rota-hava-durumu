@@ -82,11 +82,13 @@
           <span class="lbl">Kalkış</span>
           <div class="chips" id="depChips">
             <button type="button" class="chip" data-dep="0">Şimdi</button>
+            <button type="button" class="chip" data-dep="trip" id="tripChip" hidden>Yoldayım</button>
             <button type="button" class="chip" data-dep="1">+1 sa</button>
             <button type="button" class="chip" data-dep="3">+3 sa</button>
             <button type="button" class="chip" data-dep="tom7">Yarın 07:00</button>
             <label class="chip custom" id="depCustom">Özel…<input id="dep" type="datetime-local" step="900" aria-label="Özel kalkış zamanı"></label>
           </div>
+          <p class="tripinfo" id="tripInfo" hidden></p>
         </div>
         <button class="go" type="submit" id="go">Rotadaki havayı göster</button>
       </form>

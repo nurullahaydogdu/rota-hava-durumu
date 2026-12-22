@@ -15,11 +15,11 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
   gerektiğinde yüklenir); diğer ülkelerde dosyasız mod: haritadaki şehir/kasaba noktalarının havası rozetlerle, görünümde en fazla 40 nokta.
   Saat şeridi ülkenin saat diliminde (Open-Meteo `timezone=auto`, yaz saati dahil).
 - **Rota:** il/ilçe arama (çevrimdışı; paketsiz ülkeler için Open-Meteo yer arama), 📍 Konumum, haritadan seçme,
-  **ara duraklar** (en fazla 8; ekle, sil, yukarı taşı), sınır ötesi rotada bölge adı ve yerel saat ("Sofya saati"), kalkış (Şimdi / +1 / +3 / Yarın 07:00 / Özel),
+  **ara duraklar** (en fazla 8; ekle, sil, yukarı taşı), sınır ötesi rotada bölge adı ve yerel saat ("Sofya saati"), kalkış (Şimdi / Yoldayım / +1 / +3 / Yarın 07:00 / Özel),
   risk renkli güzergah (kırmızı bölümler kesik çizgi), gruplanmış uyarı kartları, **en iyi kalkış saati** (48 saat) + Uygula,
   dikey yol çizelgesi, son rotalar.
 - **Sprint 3:** alternatif güzergahlar (süre + risk), kayıtlı rotalar ve günlük hatırlatıcı bildirimi, ana ekran widget'ı,
-  mola önerisi, trafik payı, göz kamaşması uyarısı, rakım profili (rakıma göre sıcaklık/kar), yolculuk modu (konuma göre canlı),
+  mola önerisi, trafik payı, göz kamaşması uyarısı, rakım profili (rakıma göre sıcaklık/kar), "Yoldayım" (saatler ve hava konuma göre canlı),
   yağmur radarı (RainViewer), MET Norway yedeği, İngilizce arayüz, iPhone/tarayıcı sürümünde çevrimdışı açılış.
 - **Paylaş:** rota özetini ve aynı rotayı sitede açan bağlantıyı gönderir (duraklar bağlantının # kısmında, sunucuya gitmez).
 - **Yağmur bildirimi (Android, isteğe bağlı):** Ayarlar'dan açılır; bulunduğun yere yağmur/kar yaklaşınca 1, 3 ya da 6 saat önceden haber verir.

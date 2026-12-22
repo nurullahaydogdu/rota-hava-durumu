@@ -153,8 +153,6 @@ svg{fill:currentColor}
 .rclose{position:absolute;right:-6px;bottom:-6px;width:40px;height:40px;border:0;border-radius:50%;background:var(--soft);color:var(--ink);font-size:16px;display:grid;place-items:center}
 .rpeek .rsum{padding-right:40px}
 .opt .cnote{margin:6px 0 0}
-.tripgo{display:grid;gap:2px;justify-items:center;padding:8px 14px;line-height:1.25}
-.tripgo small{font-weight:500;font-size:12px;opacity:.9}
 .more-d{margin-top:14px;background:var(--soft);border-radius:12px}
 .more-d summary{padding:12px;font-weight:700;cursor:pointer}
 .more-d .elev{padding-top:0}
@@ -198,9 +196,10 @@ svg{fill:currentColor}
 .elev{background:var(--soft);border-radius:12px;padding:10px 12px}
 .elev svg{width:100%;height:70px;display:block;color:var(--ink)}
 .elev p{margin:8px 0 0;font-size:14px}
-.tripgo{background:var(--acc-bg);color:#fff;border:0}
-.tripbox{display:flex;align-items:center;gap:10px;background:var(--soft);border:2px solid var(--acc);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}
-.tripbox p{margin:0;flex:1}
+.deprow [hidden]{display:none}
+.tripinfo{margin:8px 0 0;font-size:14px;color:var(--mut)}
+.tripinfo b,.tripinfo .offr{display:block}
+.tripinfo b{color:var(--ink)}
 .offr{color:var(--r2t,#b45309)}
 .tl li.passed{opacity:.45}
 .brkm{color:var(--acc)!important;font-weight:600}

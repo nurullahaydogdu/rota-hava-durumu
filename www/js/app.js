@@ -800,15 +800,26 @@
   function setDep(t, key) {
     S.dep = t; S.depKey = key || null; if (S.route) S.route.pause = null;
     $('#dep').value = T.toLocalInput(t);
-    $$('#depChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.dep === key || (b.id === 'depCustom' && !key)));
-    $('#depCustom').firstChild.textContent = key ? L('Özel…') : T.full(t);
+    syncDep();
     if (S.route) renderRoute();
   }
+  /** Kalkış düğmelerini ve "Yoldayım" durumunu ekrana yansıtır ("Yoldayım" yalnız rota sonucu varken görünür) */
+  function syncDep() {
+    const trip = !!S.route && TRIP.on, key = trip ? 'trip' : S.depKey;
+    $$('#depChips .chip').forEach((b) => b.classList.toggle('on', b.dataset.dep === key || (b.id === 'depCustom' && !key)));
+    $('#depCustom').firstChild.textContent = key ? L('Özel…') : T.full(S.dep);
+    $('#tripChip').hidden = !S.route;
+    $('#tripInfo').hidden = !trip;
+    $('#tripInfo').innerHTML = trip && S.route.rows ? tripInfo() : '';
+  }
+  /** Kullanıcı bir kalkış zamanı seçti: "Yoldayım" açıksa kapanır */
+  function pickDep(t, key) { if (TRIP.on) stopTrip(); setDep(t, key); }
   $$('#depChips button').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.dep, now = Math.ceil(T.now() / 900) * 900;
-    setDep(k === 'tom7' ? today0() + 86400 + 7 * 3600 : now + +k * 3600, k);
+    if (k === 'trip') { if (!TRIP.on) startTrip(); return; }
+    pickDep(k === 'tom7' ? today0() + 86400 + 7 * 3600 : now + +k * 3600, k);
   }));
-  $('#dep').addEventListener('change', (e) => { const t = T.fromLocalInput(e.target.value); if (t) setDep(t, null); });
+  $('#dep').addEventListener('change', (e) => { const t = T.fromLocalInput(e.target.value); if (t) pickDep(t, null); });
 
   /* Son rotalar (durak nesneleriyle saklanır; eski {a, b} kayıtları da okunur) */
   const slim = (p) => ({ id: p.id, ad: p.ad, il: p.il, lon: p.lon, lat: p.lat, kind: p.kind, cc: p.cc || null });
@@ -1018,7 +1029,7 @@
       const rows = a === R.s && !R.pause ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, routeOpt(a)), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
       return { sc: x.sc, worst: x.worst, sec: rows[rows.length - 1].eta - rows[0].eta, km: a.total / 1000, w };
     });
-    drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode(); pushWidget();
+    syncDep(); drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode(); pushWidget();
   }
   function drawRoute() {
     const R = S.route; if (!R || !ready() || !R.rows) return;
@@ -1080,7 +1091,7 @@
     if (ready()) ['rline', 'ralt', 'rpts'].forEach((s) => map.getSource(s).setData({ type: 'FeatureCollection', features: [] }));
     $('#routeOut').innerHTML = ''; $('#routeForm').classList.remove('done');
     if (fresh) { S.via = []; renderVias(); setEnd('from', null); setEnd('to', null); }
-    renderRouteHead(); renderRoutePeek(); $('#rtBody').scrollTop = 0; setSheet('half');
+    syncDep(); renderRouteHead(); renderRoutePeek(); $('#rtBody').scrollTop = 0; setSheet('half');
   }
   function renderRouteBody() {
     const R = S.route, el = $('#routeOut'), rows = R.rows;
@@ -1094,7 +1105,6 @@
     el.innerHTML = `
       <div class="warns">${R.warns.length ? R.warns.slice(0, 2).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : `<div class="wcard okcard"><b>● ${L('Yol boyunca önemli bir hava riski görünmüyor')}</b><span>${L('Yine de yola çıkmadan önce kontrol edin.')}</span></div>`}</div>
-      ${tripBox()}
       ${liveBox()}
       ${gmapsBox()}
       ${altsBox()}
@@ -1116,12 +1126,11 @@
         </li>`; }).join('')}</ol>
       <p class="note">${L('Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle')}${R.stops.length > 2 ? L('; ara duraklarda bekleme süresi eklenmez') : ''}${SET.rest ? L(', her 2 saatte {m} dk mola dahil', { m: SET.rest }) : R.pause ? '' : L(', mola hariç')}${SET.traffic && !(liveOn() && R.s.live) ? L(', sürüşe %{p} trafik payı eklendi', { p: SET.traffic }) : ''}. ${L('Noktalar ~{k} km aralıklı.', { k: SET.km })}${missing ? ' ' + L('{n} nokta 7 günlük tahmin süresinin dışında.', { n: missing }) : ''}</p>
       ${elevBox()}`;
-    const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
+    const ab = $('#applyBest'); if (ab) ab.onclick = () => pickDep(best.dep, null);
     bindGmapsBox();
-    $('#tripBtn').onclick = () => (TRIP.on ? stopTrip() : startTrip());
     $$('#alts button').forEach((b) => b.addEventListener('click', () => pickAlt(+b.dataset.a)));
     const bk = $('#brkBtn'); if (bk) bk.onclick = () => { const R2 = S.route; R2.pause = R2.pause ? null : { sec: R2.brk.sec, dur: R2.brk.min * 60, at: R2.brk.at, ad: R2.brk.ad }; renderRoute(); };
-    $$('#heat button').forEach((b) => b.addEventListener('click', () => setDep(+b.dataset.dep, null)));
+    $$('#heat button').forEach((b) => b.addEventListener('click', () => pickDep(+b.dataset.dep, null)));
     const curB = $('#heat .cur'); if (curB) curB.scrollIntoView({ block: 'nearest', inline: 'center' });
     $$('.tl li').forEach((li) => li.addEventListener('click', () => {
       const i = +li.dataset.i, r = S.route.rows[i]; setHL(i);
@@ -1141,15 +1150,14 @@
     return `<details class="more-d"><summary>${L('Rakım profili')}</summary><div class="elev"><svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" role="img" aria-label="${L('Yol rakım profili')}">${segs}<path d="${line}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke"/><circle cx="${X(t).toFixed(1)}" cy="${Y(t.elev).toFixed(1)}" r="3" fill="currentColor"/></svg>
       <p>${L('En yüksek nokta')} <b>${U.esc(t.ad)}</b> · ${fmtM(t.elev)} (${T.hm(t.eta, t.tz)})${tr}<br><span class="muted">${L('Toplam tırmanış {m}. Yüksek kesimlerde sıcaklık rakıma göre düzeltilir.', { m: fmtM(pf.up) })}</span></p></div></details>`;
   }
-  /* ---------- Yolculuk modu: konumu izle, kalan yolun saatlerini ve havasını güncelle ---------- */
+  /* ---------- Yoldayım (kalkış seçeneği): konumu izle, kalan yolun saatlerini ve havasını güncelle ---------- */
   const TRIP = { on: false, stop: null, last: 0, pos: null, prog: null, wake: null, wxTm: null };
-  function tripBox() {
-    const R = S.route;
-    if (!TRIP.on) return `<button type="button" class="btn wide tripgo" id="tripBtn"><b>${L('▶ Yolculuğu başlat')}</b><small>${L('Yolda konumuna göre kalan süreyi ve havayı günceller')}</small></button>`;
-    const pr = TRIP.prog, rows = R.rows, last = rows[rows.length - 1];
-    const left = pr ? Math.max(0, last.eta - T.now()) : null;
-    return `<div class="tripbox"><p><b>${L('Yolculuk sürüyor')}</b>${pr ? ` · ${Math.round(pr.km)} / ${Math.round(R.s.total / 1000)} km · ${L('kalan {d}', { d: T.dur(left) })} · ${L('varış {t}', { t: T.hm(last.eta, last.tz) })}` : ' · ' + L('konum bekleniyor…')}
-      ${pr && pr.off > 2 ? `<br><span class="offr">${L('Rotanın {k} km dışındasın; saatler en yakın noktaya göre.', { k: Math.round(pr.off) })}</span>` : ''}</p><button type="button" class="btn" id="tripBtn">${L('Bitir')}</button></div>`;
+  /** Kalkış satırının altındaki durum: alınan yol, kalan süre, varış */
+  function tripInfo() {
+    const R = S.route, pr = TRIP.prog, last = R.rows[R.rows.length - 1];
+    if (!pr) return L('konum bekleniyor…');
+    return `${L('Saatler konumuna göre güncelleniyor')}<b>${Math.round(pr.km)} / ${Math.round(R.s.total / 1000)} km · ${L('kalan {d}', { d: T.dur(Math.max(0, last.eta - T.now())) })} · ${L('varış {t}', { t: T.hm(last.eta, last.tz) })}</b>`
+      + (pr.off > 2 ? `<span class="offr">${L('Rotanın {k} km dışındasın; saatler en yakın noktaya göre.', { k: Math.round(pr.off) })}</span>` : '');
   }
   function onTripPos(p) {
     const R = S.route; if (!R || !TRIP.on) return;
@@ -1165,18 +1173,23 @@
   async function startTrip() {
     const R = S.route; if (!R) return;
     TRIP.on = true; TRIP.prog = null; TRIP.last = 0; R.pause = null;
-    TRIP.stop = N.watch(onTripPos, (e) => { toast((e && e.message) || L('Konum alınamadı'), { err: true }); });
+    TRIP.stop = N.watch(onTripPos, (e) => {
+      const denied = !!e && (e.code === 1 || /GLOC-0003$/.test(e.code));
+      toast(denied ? L('Konum izni verilmedi') : (e && e.message) || L('Konum alınamadı'), { err: true });
+      if (denied) stopTrip();
+    });
     try { if (navigator.wakeLock) TRIP.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* desteklenmiyor */ }
     // hava verisini 30 dk'da bir tazele (yolculuk uzun sürebilir)
     TRIP.wxTm = setInterval(async () => { const R2 = S.route; if (!R2) return; const pts = [...new Map(R2.s.pts.map((p) => [p.wid, p])).values()];
       try { const m = await WX.load(pts.map((p) => ({ id: p.wid, lat: p.lat, lon: p.lon }))); m.forEach((v, k2) => R2.wx.set(k2, v)); renderRoute(); } catch (e) { /* eski veriyle devam */ } }, 30 * 60 * 1000);
-    renderRoute(); setSheet('peek');
+    renderRoute();
   }
+  /** Konum izlemeyi bitirir, kalkışı "Şimdi"ye döndürür */
   function stopTrip() {
     TRIP.on = false; TRIP.prog = null;
     if (TRIP.stop) TRIP.stop(); TRIP.stop = null; clearInterval(TRIP.wxTm);
     if (TRIP.wake) { TRIP.wake.release().catch(() => {}); TRIP.wake = null; }
-    if (S.route) renderRoute();
+    setDep(Math.ceil(T.now() / 900) * 900, '0');
   }
   document.addEventListener('visibilitychange', async () => {
     if (TRIP.on && document.visibilityState === 'visible' && navigator.wakeLock) { try { TRIP.wake = await navigator.wakeLock.request('screen'); } catch (e) { /* */ } }
