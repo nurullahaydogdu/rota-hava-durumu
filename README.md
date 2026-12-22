@@ -21,6 +21,8 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
 - **Sprint 3:** alternatif güzergahlar (süre + risk), kayıtlı rotalar ve günlük hatırlatıcı bildirimi, ana ekran widget'ı,
   mola önerisi, trafik payı, göz kamaşması uyarısı, rakım profili (rakıma göre sıcaklık/kar), yolculuk modu (konuma göre canlı),
   yağmur radarı (RainViewer), MET Norway yedeği, İngilizce arayüz, iPhone/tarayıcı sürümünde çevrimdışı açılış.
+- **Canlı trafik (isteğe bağlı):** Ayarlar'dan açılır, kullanıcının kendi ücretsiz TomTom anahtarıyla çalışır; varış saatleri trafiğe göre
+  hesaplanır, yavaşlayan yollar haritada görünür. TR, BG, GR kapsamda; Gürcistan'da trafik verisi yok.
 - **Ayarlar:** tema (sistem/açık/koyu, harita da koyu olur), nokta aralığı (10/20/40 km), mola (2 saatte 15/30 dk).
 - Android geri tuşu zinciri, kenardan kenara ekran, alt sayfa (sürükle: kısa / yarım / tam), ilk açılış ekranı.
 - Çevrimdışı / servis sınırı: son 24 saatin verisi önbellekten gösterilir.
@@ -51,7 +53,7 @@ Bu iki dosyayı **güvenli bir yerde yedekle**: aynı anahtar olmadan güncellem
 - Open-Meteo ücretsiz katmanı IP başına günde 10.000 konum çağrısı; mobil operatörlerde ortak IP (CGNAT) nedeniyle
   dolabilir — o durumda kayıtlı veri gösterilir. Uygulama büyürse önbellekli küçük bir proxy (ör. Cloudflare Worker) önerilir.
 - OSRM/FOSSGIS sunucuları garanti vermez ve yoğun kullanım için değildir.
-- Varış saatleri trafiksiz tahmindir.
+- Canlı trafik kapalıyken varış saatleri trafiksiz tahmindir.
 
 ## Lisanslar
 Hava: Open-Meteo.com (CC BY 4.0) · Harita: OpenFreeMap, OpenMapTiles, © OpenStreetMap katkıcıları ·

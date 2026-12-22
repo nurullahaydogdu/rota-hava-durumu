@@ -9,7 +9,7 @@ const SHELL = [
   './', 'index.html', 'manifest.webmanifest',
   'css/app.css', 'css/fonts.css', 'vendor/maplibre-gl.css', 'vendor/maplibre-gl.js',
   'data/places.js', 'data/style-light.js', 'data/style-dark.js', 'data/shapes-il.js', 'data/countries.js',
-  'js/i18n-en.js', 'js/i18n.js', 'js/util.js', 'js/country.js', 'js/demo.js', 'js/native.js', 'js/weather.js', 'js/route.js', 'js/gmaps.js', 'js/app.js',
+  'js/i18n-en.js', 'js/i18n.js', 'js/util.js', 'js/country.js', 'js/demo.js', 'js/native.js', 'js/weather.js', 'js/route.js', 'js/traffic.js', 'js/gmaps.js', 'js/app.js',
   'fonts/hanken-grotesk-latin-400-normal.woff2', 'fonts/hanken-grotesk-latin-500-normal.woff2', 'fonts/hanken-grotesk-latin-700-normal.woff2',
   'fonts/hanken-grotesk-latin-ext-400-normal.woff2', 'fonts/hanken-grotesk-latin-ext-500-normal.woff2', 'fonts/hanken-grotesk-latin-ext-700-normal.woff2',
   'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',

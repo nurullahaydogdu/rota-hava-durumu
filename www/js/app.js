@@ -9,7 +9,7 @@
   const DEMO = /[?&]demo\b/.test(location.search);
 
   /* ---------- Ayarlar ---------- */
-  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, gmaps: -1, traffic: 0, lang: 'auto' }, N.store.get('settings', {}));
+  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, gmaps: -1, traffic: 0, live: 0, ttKey: '', lang: 'auto' }, N.store.get('settings', {}));
   const saveSet = () => N.store.set('settings', SET);
   const mqDark = matchMedia('(prefers-color-scheme: dark)');
   const isDark = () => SET.theme === 'dark' || (SET.theme === 'system' && mqDark.matches);
@@ -220,6 +220,7 @@
     if (S.route) drawRoute();
     drawEnds();
     if (RAD.on) addRadar();
+    applyFlow();
   }
   function addIlceLayers() {
     if (!ready() || map.getSource('ilce') || !SH.ilce.features.length) return;
@@ -590,6 +591,46 @@
   }
   $('#radChip').addEventListener('click', () => setRadar(!RAD.on));
 
+  /* ---------- Canlı trafik (TomTom, isteğe bağlı) ---------- */
+  const liveOn = () => !!(SET.live && SET.ttKey);
+  function applyFlow() {
+    if (!ready()) return;
+    if (map.getLayer('flow')) map.removeLayer('flow');
+    if (map.getSource('flow')) map.removeSource('flow');
+    if (!liveOn()) return;
+    map.addSource('flow', { type: 'vector', tiles: [TRAFFIC.tiles(SET.ttKey)], minzoom: 7, maxzoom: 14, attribution: 'Trafik: © TomTom' });
+    // traffic_level: 1 = boş yol; yalnız yavaşlayan ve kapalı yollar çizilir (risk renkleriyle karışmasın)
+    map.addLayer({ id: 'flow', type: 'line', source: 'flow', 'source-layer': 'Traffic flow', minzoom: 7,
+      filter: ['any', ['has', 'road_closure'], ['<', ['coalesce', ['get', 'traffic_level'], 1], 0.8]], layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': ['case', ['has', 'road_closure'], '#5b2a86', ['step', ['coalesce', ['get', 'traffic_level'], 1], '#a3123a', 0.35, '#e0403a', 0.6, '#f08a24']],
+        'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.5, 12, 3.5, 16, 6] } }, map.getLayer('r-alt') ? 'r-alt' : firstSym);
+  }
+  /** Güzergah için sürüş payı: canlı trafik geldiyse ondan, yoksa Ayarlar'daki sabit pay */
+  const routeOpt = (a) => ({ rest: SET.rest, traffic: liveOn() && a && a.live ? a.live.pct : SET.traffic });
+  /** Trafik sürelerini arka planda alır, gelince rotayı yeniden çizer. Karşılaştırma adil olsun diye ya tüm güzergahlar ya hiçbiri. */
+  async function loadLive(R) {
+    if (!liveOn()) return;
+    const soon = S.dep <= T.now() + 300, k = SET.ttKey + '|' + (soon ? 'now' + Math.floor(T.now() / 600) : S.dep);
+    if (R.liveKey === k) return;
+    R.liveKey = k; R.liveErr = null;
+    const alts = R.alts || [R.s];
+    let vals = null, err = null;
+    try { vals = await Promise.all(alts.map((a) => TRAFFIC.route(SET.ttKey, a.coords, soon ? 0 : S.dep))); } catch (e) { err = e; }
+    if (S.route !== R || R.liveKey !== k) return;
+    alts.forEach((a, i) => { a.live = vals ? vals[i] : null; });
+    R.liveErr = err; renderRoute();
+  }
+  const liveErrTxt = (e) => (e.code === 401 || e.code === 403 ? L('TomTom anahtarı kabul edilmedi. Ayarlardan kontrol et.')
+    : e.code === 429 ? L('TomTom ücretsiz kullanım sınırı doldu.') : L('Canlı trafik şu an alınamadı.'));
+  function liveBox() {
+    const R = S.route; if (!SET.live) return '';
+    if (!SET.ttKey) return `<p class="note livebox">🚦 ${L('Canlı trafik için Ayarlar\'a TomTom anahtarını gir.')}</p>`;
+    if (R.liveErr) return `<p class="note livebox">🚦 ${liveErrTxt(R.liveErr)}${SET.traffic ? '' : ' ' + L('Süreler trafiksiz tahmindir.')}</p>`;
+    if (!R.s.live) return `<p class="note livebox">🚦 ${L('Trafik alınıyor…')}</p>`;
+    const m = Math.round(R.s.duration * R.s.live.pct / 6000), gap = R.s.pts.some((p) => TRAFFIC.NO_DATA.includes(p.cc));
+    return `<p class="note livebox">🚦 ${m >= 1 ? L('Trafik süreye <b>+{d}</b> ekliyor.', { d: durTxt(m) }) : L('Trafik kaynaklı gecikme görünmüyor.')}${gap ? ' ' + L('Gürcistan için trafik verisi yok.') : ''} <span class="muted">© TomTom</span></p>`;
+  }
+
   /* Lejant */
   function renderLegend() {
     $('#legChip').textContent = S.mode === 'explore' ? '°C' : L('Risk');
@@ -954,7 +995,8 @@
     const R = S.route; if (!R) return;
     // arka planda yenilenen hava kayıtlarını al (rota açıkken gelen güncel tahmin)
     R.wx.forEach((e, k) => { const m = WX.mem.get(k); if (m && e && m.fetched > e.fetched) R.wx.set(k, m); });
-    const opt = { rest: SET.rest, traffic: SET.traffic };
+    loadLive(R);
+    const opt = routeOpt(R.s);
     R.rows = ROUTE.evaluate(R.s, R.wx, S.dep, R.pause ? Object.assign({ pause: R.pause }, opt) : opt);
     R.rows.forEach((r) => {
       const w = U.wx(r.v && r.v.weather_code, U.isNight(r.lat, r.lon, r.eta));
@@ -967,7 +1009,7 @@
     R.warns = ROUTE.warnings(R.rows);
     // alternatif güzergahlar: aynı kalkışla süre ve risk özeti
     R.sums = (R.alts || [R.s]).map((a) => {
-      const rows = a === R.s && !R.pause ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, opt), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
+      const rows = a === R.s && !R.pause ? R.rows : ROUTE.evaluate(a, R.wx, S.dep, routeOpt(a)), x = ROUTE.score(rows), w = ROUTE.warnings(rows)[0];
       return { sc: x.sc, worst: x.worst, sec: rows[rows.length - 1].eta - rows[0].eta, km: a.total / 1000, w };
     });
     drawRoute(); renderRoutePeek(); renderRouteBody(); applyMode(); pushWidget();
@@ -1046,6 +1088,7 @@
       <div class="warns">${R.warns.length ? R.warns.slice(0, 2).map((w) => `<div class="wcard" style="border-color:${U.RISK_COLORS[w.lvl]}"><b>${U.RISK_SHAPES[w.lvl]} ${U.esc(w.why)}</b><span>${U.esc(w.from === w.to ? w.from : w.from + ' → ' + w.to)} · ${T.hm(w.t0, w.tz)}${w.t1 !== w.t0 ? '–' + T.hm(w.t1, w.tz1) : ''}${tzName(w.t0, w.tz) ? ' ' + U.esc(tzName(w.t0, w.tz)) : ''}</span></div>`).join('')
         : `<div class="wcard okcard"><b>● ${L('Yol boyunca önemli bir hava riski görünmüyor')}</b><span>${L('Yine de yola çıkmadan önce kontrol edin.')}</span></div>`}</div>
       ${tripBox()}
+      ${liveBox()}
       ${gmapsBox()}
       ${altsBox()}
       ${sc.length > 1 ? `<h3 class="sec-h">${L('En iyi kalkış saati')}</h3>
@@ -1064,7 +1107,7 @@
           ${g.lvl > 0 ? `<span class="more"><b>${U.RISK_SHAPES[g.lvl]} ${U.esc(g.reasons.join(', '))}</b></span>` : v ? `<span class="more">${U.esc(r.w.t)}</span>` : ''}
           ${R.pause && g.idx.includes(R.pause.at) ? `<span class="more brkm">☕ ${L('{d} mola', { d: durTxt(R.pause.dur / 60) })}</span>` : ''}
         </li>`; }).join('')}</ol>
-      <p class="note">${L('Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle')}${R.stops.length > 2 ? L('; ara duraklarda bekleme süresi eklenmez') : ''}${SET.rest ? L(', her 2 saatte {m} dk mola dahil', { m: SET.rest }) : R.pause ? '' : L(', mola hariç')}${SET.traffic ? L(', sürüşe %{p} trafik payı eklendi', { p: SET.traffic }) : ''}. ${L('Noktalar ~{k} km aralıklı.', { k: SET.km })}${missing ? ' ' + L('{n} nokta 7 günlük tahmin süresinin dışında.', { n: missing }) : ''}</p>
+      <p class="note">${L('Saatler tahmini varış saatidir, her nokta kendi yerel saatiyle')}${R.stops.length > 2 ? L('; ara duraklarda bekleme süresi eklenmez') : ''}${SET.rest ? L(', her 2 saatte {m} dk mola dahil', { m: SET.rest }) : R.pause ? '' : L(', mola hariç')}${SET.traffic && !(liveOn() && R.s.live) ? L(', sürüşe %{p} trafik payı eklendi', { p: SET.traffic }) : ''}. ${L('Noktalar ~{k} km aralıklı.', { k: SET.km })}${missing ? ' ' + L('{n} nokta 7 günlük tahmin süresinin dışında.', { n: missing }) : ''}</p>
       ${elevBox()}`;
     const ab = $('#applyBest'); if (ab) ab.onclick = () => setDep(best.dep, null);
     bindGmapsBox();
@@ -1106,7 +1149,7 @@
     TRIP.pos = p;
     const now = Date.now(); if (now - TRIP.last < 20000 && TRIP.prog) return; // 20 sn'de bir yeterli
     TRIP.last = now;
-    const pr = ROUTE.progress(R.s, p.lon, p.lat), k = 1 + (SET.traffic || 0) / 100;
+    const pr = ROUTE.progress(R.s, p.lon, p.lat), k = 1 + (routeOpt(R.s).traffic || 0) / 100;
     TRIP.prog = pr;
     // kalkış = şimdi − geçen sürüş süresi: kalan noktaların varış saatleri bugünkü konuma göre
     S.dep = Math.round(T.now() - pr.sec * k); S.depKey = null; R.pause = null;
@@ -1337,7 +1380,7 @@
   $('#country').addEventListener('change', (e) => { SET.country = e.target.value; saveSet(); applyCountry(true).then(renderCountrySel); });
 
   /* ---------- Ayarlar, ilk açılış ---------- */
-  function renderSettings() { $$('#settings [data-set]').forEach((g) => g.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', String(SET[g.dataset.set]) === b.dataset.v))); renderCountrySel(); }
+  function renderSettings() { $('#ttBox').hidden = !SET.live; $('#ttKey').value = SET.ttKey; $$('#settings [data-set]').forEach((g) => g.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', String(SET[g.dataset.set]) === b.dataset.v))); renderCountrySel(); }
   $('#settingsBtn').addEventListener('click', () => { renderSettings(); $('#settings').hidden = false; });
   $('#setClose').addEventListener('click', () => ($('#settings').hidden = true));
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
@@ -1346,9 +1389,19 @@
     SET[k] = k === 'theme' || k === 'lang' ? b.dataset.v : +b.dataset.v; saveSet(); renderSettings();
     if (k === 'lang' && old !== SET.lang) { location.reload(); return; }
     if (k === 'theme') setTheme();
+    if (k === 'live') { $('#ttState').textContent = ''; liveChanged(); }
     if ((k === 'rest' || k === 'gmaps' || k === 'traffic') && S.route) renderRoute();
     if (k === 'km' && S.route && old !== SET.km) computeRoute();
   }));
+  function liveChanged() { applyFlow(); if (S.route) { S.route.liveKey = null; renderRoute(); } }
+  $('#ttSave').addEventListener('click', async () => {
+    const key = $('#ttKey').value.trim(), st = $('#ttState'), b = $('#ttSave');
+    SET.ttKey = key; saveSet();
+    if (!key) { st.textContent = L('Anahtar silindi.'); liveChanged(); return; }
+    b.disabled = true; st.textContent = L('Deneniyor…');
+    try { await TRAFFIC.check(key); st.textContent = L('Anahtar çalışıyor, canlı trafik açık.'); } catch (e) { st.textContent = liveErrTxt(e); }
+    b.disabled = false; liveChanged();
+  });
   if (!N.store.get('introDone', false) && !DEMO) $('#intro').hidden = false;
   const introDone = () => { N.store.set('introDone', true); $('#intro').hidden = true; };
   $('#introSkip').addEventListener('click', introDone);

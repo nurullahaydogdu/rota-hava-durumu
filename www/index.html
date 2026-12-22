@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tilecache.rainviewer.com; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://api.met.no https://api.rainviewer.com https://tilecache.rainviewer.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://tiles.openfreemap.org; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tilecache.rainviewer.com; font-src 'self' data:; connect-src 'self' https://api.open-meteo.com https://api.met.no https://api.rainviewer.com https://tilecache.rainviewer.com https://geocoding-api.open-meteo.com https://router.project-osrm.org https://routing.openstreetmap.de https://tiles.openfreemap.org https://api.tomtom.com; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>Rota Hava Durumu</title>
 <meta name="description" content="Türkiye ve komşu ülkeler için il/ilçe hava durumu haritası; rotanızdaki her noktanın havasını oraya varacağınız saate göre gösterir.">
@@ -107,6 +107,8 @@
     <div class="opt"><span>Tema</span><div class="chips" data-set="theme"><button class="chip" data-v="system">Sistem</button><button class="chip" data-v="light" data-i18n="Açık (tema)">Açık</button><button class="chip" data-v="dark">Koyu</button></div></div>
     <div class="opt"><span>Rota nokta aralığı</span><div class="chips" data-set="km"><button class="chip" data-v="10">10 km</button><button class="chip" data-v="20">20 km</button><button class="chip" data-v="40">40 km</button></div><p class="muted cnote">Rotada kaç km'de bir hava gösterileceği. Küçük aralık daha ayrıntılıdır ama daha geç yüklenir.</p></div>
     <div class="opt"><span>Trafik için Google Maps</span><div class="chips" data-set="gmaps"><button class="chip" data-v="-1">Her rotada sor</button><button class="chip" data-v="1">Kullan</button><button class="chip" data-v="0">Kullanma</button></div><p class="muted cnote" data-i18n-html>Bu uygulama canlı trafiği göremez. <b>Kullan</b> seçiliyse rota sonucunda "Google Maps'te aç" düğmesi çıkar: rotan duraklarıyla Google Maps'te açılır, trafikli süreyi orada görürsün. <b>Her rotada sor</b> seçiliyse sonuçta bir kez sorulur. Rota Google'a yalnızca düğmeye dokunduğunda gider.</p></div>
+    <div class="opt"><span>Canlı trafik</span><div class="chips" data-set="live"><button class="chip" data-v="0" data-i18n="Kapalı (seçenek)">Kapalı</button><button class="chip" data-v="1" data-i18n="Açık (seçenek)">Açık</button></div><p class="muted cnote">Açıkken varış saatleri trafiğe göre hesaplanır, yavaşlayan yollar haritada renkli görünür. Rota güzergahın TomTom'a gönderilir.</p>
+      <div id="ttBox" hidden><div class="ttrow"><input id="ttKey" type="text" class="sel" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="TomTom API anahtarı" aria-label="TomTom API anahtarı"><button type="button" class="btn" id="ttSave">Kaydet ve dene</button></div><p class="cnote" id="ttState" role="status"></p><p class="muted cnote" data-i18n-html>Ücretsiz anahtar: <a href="https://developer.tomtom.com" target="_blank" rel="noopener">developer.tomtom.com</a>. Anahtar yalnızca bu cihazda saklanır.</p></div></div>
     <div class="opt"><span>Trafik payı</span><div class="chips" data-set="traffic"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="10">%10</button><button class="chip" data-v="20">%20</button></div><p class="muted cnote">Varış saatleri boş yola göre hesaplanır. Trafik payı sürüş süresini uzatır, böylece varış saatleri ve o saatlerin havası daha gerçekçi olur. Örnek: 5 saatlik yol %20 payla 6 saat sürer.</p></div>
     <div class="opt"><span>Molalar</span><div class="chips" data-set="rest"><button class="chip" data-v="0">Yok</button><button class="chip" data-v="15">2 saatte 15 dk</button><button class="chip" data-v="30">2 saatte 30 dk</button></div><p class="muted cnote">Her 2 saat sürüşte bir mola süresi eklenir; varış saatleri buna göre kayar.</p></div>
     <div class="about">
@@ -146,6 +148,7 @@
 <script src="js/native.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/route.js"></script>
+<script src="js/traffic.js"></script>
 <script src="js/gmaps.js"></script>
 <script src="js/app.js"></script>
 </body>

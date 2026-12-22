@@ -102,6 +102,7 @@
       const la = url.searchParams.get('latitude').split(',').map(Number), lo = url.searchParams.get('longitude').split(',').map(Number);
       return json({ elevation: la.map((x, i) => demoElev(x, lo[i])) });
     }
+    if (url.hostname === 'api.tomtom.com') { await new Promise((r) => setTimeout(r, 300)); return json({ routes: [{ summary: { travelTimeInSeconds: 11800, noTrafficTravelTimeInSeconds: 10000 } }] }); }
     if (/route\/v1\/driving/.test(url.pathname)) { await new Promise((r) => setTimeout(r, 200)); return json(osrmAll(url)); }
     return realFetch(input, init);
   };
