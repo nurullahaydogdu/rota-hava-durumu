@@ -360,7 +360,11 @@
     const el = $('#days'); el.innerHTML = '';
     for (let d = 0; d < WX.DAYS; d++) {
       const t0 = today0() + d * 86400, b = document.createElement('button');
-      b.className = 'chip'; b.textContent = d === 0 ? L('Bugün') : d === 1 ? L('Yarın') : T.dayShort(t0 + 43200);
+      const name = d === 0 ? L('Bugün') : d === 1 ? L('Yarın') : T.weekday(t0 + 43200);
+      const top = document.createElement('small'), num = document.createElement('b');
+      top.textContent = name.length > 6 ? T.weekday(t0 + 43200) : name; // "Tomorrow" dar düğmeye sığmaz: gün adı yazılır
+      num.textContent = +T.toLocalInput(t0 + 43200).slice(8, 10);
+      b.className = 'chip'; b.append(top, num); b.setAttribute('aria-label', name + ' ' + num.textContent);
       b.dataset.d = d; b.addEventListener('click', () => setT(t0 + T.hourOfDay(S.t) * 3600));
       el.appendChild(b);
     }
