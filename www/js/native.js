@@ -113,5 +113,15 @@
   /** Ana ekran widget'ına rota özeti: {title, line, risk, color, updated} */
   const widget = (d) => (RW ? RW.update(d).catch(() => {}) : Promise.resolve());
 
-  window.NATIVE = { isNative, locate, watch, notify, widget, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl, share };
+  /* Konuma göre yağmur bildirimi (yalnız Android): arka plan işi yerel kodda, RainAlert.java */
+  const RA = plug('RainAlert');
+  const rain = {
+    ok: !!RA,
+    start: (hours) => RA.start({ hours, lang: window.I18N.lang }),
+    stop: () => RA.stop(),
+    status: () => RA.status(),
+    background: () => RA.requestBackground(),
+  };
+
+  window.NATIVE = { isNative, rain, locate, watch, notify, widget, onBack, theme, ready, onResume, store, onShared, expandUrl, openUrl, share };
 })();

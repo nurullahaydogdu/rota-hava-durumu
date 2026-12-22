@@ -22,6 +22,9 @@ Android 8.0 (API 26) ve üzeri; güncel Android System WebView önerilir.
   mola önerisi, trafik payı, göz kamaşması uyarısı, rakım profili (rakıma göre sıcaklık/kar), yolculuk modu (konuma göre canlı),
   yağmur radarı (RainViewer), MET Norway yedeği, İngilizce arayüz, iPhone/tarayıcı sürümünde çevrimdışı açılış.
 - **Paylaş:** rota özetini ve aynı rotayı sitede açan bağlantıyı gönderir (duraklar bağlantının # kısmında, sunucuya gitmez).
+- **Yağmur bildirimi (Android, isteğe bağlı):** Ayarlar'dan açılır; bulunduğun yere yağmur/kar yaklaşınca 1, 3 ya da 6 saat önceden haber verir.
+  Telefon yaklaşık 30 dakikada bir kendisi kontrol eder (JobScheduler, sunucu yok; günde en fazla ~50 istek), aynı yağış için tek bildirim atar, 23:00–07:00 arası sessizdir.
+  Konuma "Her zaman izin ver" seçilmezse uygulamanın son açıldığı yere bakar.
 - **Canlı trafik (isteğe bağlı):** Ayarlar'dan açılır, kullanıcının kendi ücretsiz TomTom anahtarıyla çalışır; varış saatleri trafiğe göre
   hesaplanır, yavaşlayan yollar haritada görünür. TR, BG, GR kapsamda; Gürcistan'da trafik verisi yok.
 - **Google Maps ve Yandex:** rotayı duraklarıyla orada aç (canlı trafik); orada **Paylaş** deyip ya da bağlantıyı yapıştırarak rotayı buraya aktar.
@@ -54,6 +57,8 @@ Bu iki dosyayı **güvenli bir yerde yedekle**: aynı anahtar olmadan güncellem
 ## Bilinen sınırlar
 - Open-Meteo ücretsiz katmanı IP başına günde 10.000 konum çağrısı; mobil operatörlerde ortak IP (CGNAT) nedeniyle
   dolabilir — o durumda kayıtlı veri gösterilir. Uygulama büyürse önbellekli küçük bir proxy (ör. Cloudflare Worker) önerilir.
+- Yağmur bildirimi: telefon uzun süre hareketsizken ya da pil tasarrufundayken Android kontrolü geciktirebilir. Open-Meteo ücretsiz katmanı
+  ticari olmayan kullanım içindir; uygulama reklamlı ya da ücretli olursa ücretli plan gerekir. Google Play'e çıkılırsa arka plan konumu ayrıca onay ister.
 - OSRM/FOSSGIS sunucuları garanti vermez ve yoğun kullanım için değildir.
 - Canlı trafik kapalıyken varış saatleri trafiksiz tahmindir.
 

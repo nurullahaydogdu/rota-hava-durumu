@@ -290,3 +290,4 @@ svg{fill:currentColor}
 /* Canlı trafik (TomTom) */
 .ttrow{display:flex;gap:8px;margin-top:8px}.ttrow .sel{flex:1;min-width:0}
 .livebox{margin:8px 0}
+#rainBox{margin-top:10px}#rainBg .btn{margin-top:8px}

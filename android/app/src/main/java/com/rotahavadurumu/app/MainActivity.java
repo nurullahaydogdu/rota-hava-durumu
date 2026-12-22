@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(GoogleMapsPlugin.class);
         registerPlugin(RouteWidgetPlugin.class);
+        registerPlugin(RainAlertPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }

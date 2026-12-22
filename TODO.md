@@ -38,6 +38,7 @@
 - [x] **MET Norway yedeği:** Open-Meteo erişilemezse MET Norway'den temel değişkenler.
 - [x] **İngilizce arayüz:** Dil seçimi (Otomatik/Türkçe/English, Ayarlar), dile göre harita etiketleri ve yer arama. Sözlük `www/js/i18n-en.js`, eksik çeviriyi `npm test` yakalar.
 - [x] **Bildirimler ve widget:** Kayıtlı rotaya günlük hatırlatıcı (kalkıştan 30 dk önce, @capacitor/local-notifications; metin uygulama açıldıkça güncellenir); Android ana ekran widget'ı son rotanın özetini gösterir (RouteWidget).
+- [x] **Yağmur bildirimi:** Konuma göre arka plan kontrolü (RainJob + RainAlert, kurallar RainLogic); Ayarlar'da aç/kapa ve 1/3/6 saat önceden.
 
 ## Ertelendi
 - Yeni ülke paketleri (ör. Almanya): vazgeçildi. TR, BG, GR, GE çizimleri kalır; diğer tüm ülkelerde hava, haritadaki şehir/kasaba noktalarıyla (dosyasız mod) gösterilir.

@@ -9,7 +9,7 @@
   const DEMO = /[?&]demo\b/.test(location.search);
 
   /* ---------- Ayarlar ---------- */
-  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, nav: 'both', traffic: 0, live: 0, ttKey: '', lang: 'auto' }, N.store.get('settings', {}));
+  const SET = Object.assign({ theme: 'system', km: 20, rest: 0, nav: 'both', traffic: 0, live: 0, ttKey: '', lang: 'auto', rain: 0, rainH: 3 }, N.store.get('settings', {}));
   if (SET.gmaps === 0 && SET.nav === 'both') SET.nav = 'none'; // 1.3 ayarı: Google Maps kullanma
   delete SET.gmaps;
   const saveSet = () => N.store.set('settings', SET);
@@ -1397,8 +1397,8 @@
   $('#country').addEventListener('change', (e) => { SET.country = e.target.value; saveSet(); applyCountry(true).then(renderCountrySel); });
 
   /* ---------- Ayarlar, ilk açılış ---------- */
-  function renderSettings() { $('#ttBox').hidden = !SET.live; $('#ttKey').value = SET.ttKey; $$('#settings [data-set]').forEach((g) => g.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', String(SET[g.dataset.set]) === b.dataset.v))); renderCountrySel(); }
-  $('#settingsBtn').addEventListener('click', () => { renderSettings(); $('#settings').hidden = false; });
+  function renderSettings() { $('#ttBox').hidden = !SET.live; $('#ttKey').value = SET.ttKey; $$('#settings [data-set]').forEach((g) => g.querySelectorAll('.chip').forEach((b) => b.classList.toggle('on', String(SET[g.dataset.set]) === b.dataset.v))); renderCountrySel(); renderRain(); }
+  $('#settingsBtn').addEventListener('click', () => { renderSettings(); rainStatus(); $('#settings').hidden = false; });
   $('#setClose').addEventListener('click', () => ($('#settings').hidden = true));
   $('#settings').addEventListener('click', (e) => { if (e.target.id === 'settings') $('#settings').hidden = true; });
   $$('#settings [data-set] .chip').forEach((b) => b.addEventListener('click', () => {
@@ -1406,10 +1406,51 @@
     SET[k] = k === 'theme' || k === 'lang' || k === 'nav' ? b.dataset.v : +b.dataset.v; saveSet(); renderSettings();
     if (k === 'lang' && old !== SET.lang) { location.reload(); return; }
     if (k === 'theme') setTheme();
+    if (k === 'rain' || k === 'rainH') setRain(k === 'rain' && old !== SET.rain);
     if (k === 'live') { $('#ttState').textContent = ''; liveChanged(); }
     if ((k === 'rest' || k === 'nav' || k === 'traffic') && S.route) renderRoute();
     if (k === 'km' && S.route && old !== SET.km) computeRoute();
   }));
+
+  /* ---------- Yağmur bildirimi (Android): kontrolü RainAlert.java arka planda yapar, burada yalnız ayarı ---------- */
+  let rainInfo = null, rainBusy = false;
+  function renderRain() {
+    $('#rainOpt').hidden = !N.rain.ok; $('#rainBox').hidden = !SET.rain;
+    const r = rainInfo, st = $('#rainState');
+    $('#rainBg').hidden = !(SET.rain && r && !r.background);
+    if (rainBusy) { st.textContent = L('Kontrol ediliyor…'); return; }
+    if (!r || !r.checked) { st.textContent = ''; return; }
+    const t = T.hm(r.checked);
+    st.textContent = r.state === 'rain' ? L('Son kontrol {t}: {s} civarı yağış bekleniyor.', { t, s: T.hm(r.start) })
+      : r.state === 'dry' ? L('Son kontrol {t}: önümüzdeki {n} saatte yağış görünmüyor.', { t, n: SET.rainH })
+        : r.state === 'loc' ? L('Son kontrol {t}: konum alınamadı. Telefonun konumunu açıp yeniden dene.', { t })
+          : L('Son kontrol {t}: hava servisine ulaşılamadı, yeniden denenecek.', { t });
+  }
+  async function rainStatus() { if (!N.rain.ok || !SET.rain) return; try { rainInfo = await N.rain.status(); renderRain(); } catch (e) { console.debug('yağmur bildirimi', e); } }
+  /** Yerel ayarı uygular ve hemen bir kontrol yapar */
+  async function rainStart() {
+    rainBusy = true; renderRain();
+    try { const r = await N.rain.start(SET.rainH); if (SET.rain) rainInfo = r; } catch (e) { console.debug('yağmur bildirimi', e); }
+    rainBusy = false; renderRain();
+  }
+  async function setRain(turned) {
+    if (!SET.rain) { rainInfo = null; renderRain(); await N.rain.stop().catch(() => {}); return; }
+    if (turned) {
+      const off = (msg) => { SET.rain = 0; saveSet(); renderSettings(); toast(msg, { err: true }); };
+      if (!(await N.notify.perm(true))) { off(L('Bildirim izni verilmedi. Ayarlardan izin verebilirsiniz.')); return; }
+      try { await N.locate(); } catch (e) { if (e.denied) { off(L('Konum izni verilmedi. Ayarlardan izin verebilirsiniz.')); return; } }
+      if (!SET.rain) return;
+    }
+    await rainStart();
+  }
+  $('#rainBgBtn').addEventListener('click', async () => {
+    try { rainInfo = await N.rain.background(); } catch (e) { console.debug('yağmur bildirimi', e); }
+    renderRain();
+    if (rainInfo && !rainInfo.background) toast(L('Telefonun ayarlarında uygulamanın Konum iznini “Her zaman izin ver” yapabilirsin.'));
+  });
+  // Uygulama açıldıkça konum tazelenir (her zaman izni yoksa arka plan kontrolü bu konumu kullanır)
+  let rainAt = 0;
+  function rainRefresh() { if (!N.rain.ok || !SET.rain || rainBusy || Date.now() - rainAt < 15 * 60 * 1000) return; rainAt = Date.now(); rainStart(); }
   function liveChanged() { applyFlow(); if (S.route) { S.route.liveKey = null; renderRoute(); } }
   $('#ttSave').addEventListener('click', async () => {
     const key = $('#ttKey').value.trim(), st = $('#ttState'), b = $('#ttSave');
@@ -1443,8 +1484,8 @@
     if (S.sel) { clearSel(); return true; }
     return false;
   });
-  N.onResume(() => { const n = T.floorHour(T.now()); if (S.t < n) setT(n); buildDays(); setT(S.t); refreshExplore(); scheduleReminders(false); });
-  setTimeout(() => scheduleReminders(false), 6000);
+  N.onResume(() => { const n = T.floorHour(T.now()); if (S.t < n) setT(n); buildDays(); setT(S.t); refreshExplore(); scheduleReminders(false); rainRefresh(); });
+  setTimeout(() => { scheduleReminders(false); rainRefresh(); }, 6000);
 
   /* ---------- Başlangıç ---------- */
   N.theme(isDark());

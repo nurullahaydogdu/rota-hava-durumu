@@ -3,4 +3,18 @@
     <string name="share_label">Show the route\'s weather</string>
     <string name="widget_desc">Weather on your latest route</string>
     <string name="widget_empty_line">Calculate a route to see its summary here.</string>
+    <string name="rain_channel">Rain alerts</string>
+    <string-array name="rain_kinds">
+        <item>rain</item>
+        <item>snow</item>
+        <item>freezing rain</item>
+        <item>thunderstorms</item>
+    </string-array>
+    <string name="rain_title">Around %1$s: %2$s expected</string>
+    <string name="rain_title_now">Around now: %1$s expected</string>
+    <string name="rain_here">Where you are,</string>
+    <string name="rain_last">Where you last opened the app,</string>
+    <string name="rain_between">from %1$s to %2$s, %3$s mm in total.</string>
+    <string name="rain_until">until %1$s, %2$s mm in total.</string>
+    <string name="rain_prob">Chance %1$d%%.</string>
 </resources>
