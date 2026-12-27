@@ -31,8 +31,10 @@
   </div>
   <button class="iconbtn" id="settingsBtn" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
 </div>
-<button class="legchip" id="legChip" aria-expanded="false">°C</button>
-<button class="legchip radchip" id="radChip" aria-pressed="false" aria-label="Yağmur radarı">Radar</button>
+<div class="mapchips">
+  <button class="legchip" id="legChip" aria-expanded="false"><i class="legbar" id="legBar"></i><span>Renkler</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg></button>
+  <button class="legchip" id="radChip" aria-pressed="false" aria-label="Yağmur radarı">Radar</button>
+</div>
 <div class="legend" id="legend" hidden></div>
 <button class="timechip" id="timeChip" aria-live="polite"></button>
 <div class="banner" id="banner" hidden></div>
@@ -82,15 +84,17 @@
           <span class="lbl">Kalkış</span>
           <div class="chips" id="depChips">
             <button type="button" class="chip" data-dep="0">Şimdi</button>
-            <button type="button" class="chip" data-dep="trip" id="tripChip" hidden>Yoldayım</button>
+            <button type="button" class="chip" data-dep="trip" id="tripChip" hidden>📍 Yoldayım</button>
             <button type="button" class="chip" data-dep="1">+1 sa</button>
             <button type="button" class="chip" data-dep="3">+3 sa</button>
             <button type="button" class="chip" data-dep="tom7">Yarın 07:00</button>
             <label class="chip custom" id="depCustom">Özel…<input id="dep" type="datetime-local" step="900" aria-label="Özel kalkış zamanı"></label>
           </div>
+          <p class="tripinfo" id="tripHint" hidden>Yola çıktıysan “Yoldayım”ı seç: varış saatleri ve hava, konumuna göre güncellenir.</p>
           <p class="tripinfo" id="tripInfo" hidden></p>
         </div>
         <button class="go" type="submit" id="go">Rotadaki havayı göster</button>
+        <div class="errbox" id="routeErr" role="alert" hidden></div>
       </form>
       <div id="routeOut"></div>
       <p class="recent saved" id="saved"></p>

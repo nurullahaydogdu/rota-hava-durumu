@@ -1,7 +1,7 @@
 /* Open-Meteo istemcisi
    - POST ile toplu istek (URL sınırı yok), 200 konum/istek
    - Dakikalık hız sınırlayıcı (IP başına 600 konum/dk sınırının altında kalır)
-   - Bellek + IndexedDB önbelleği: 1 saat taze, 24 saate kadar "eski ama kullanılabilir"
+   - Bellek + IndexedDB önbelleği: 1 saat taze (Keşfet haritasında 3 saat), 24 saate kadar "eski ama kullanılabilir"
      (eski veri hemen gösterilir, arka planda yenilenir)
    - timezone=auto: her konumun saatleri kendi saat diliminde başlar, dilim adı kayda yazılır
    - 429: dakikalık sınırda bekleyip tekrar dener; günlük sınırda eski veriyle devam eder */
@@ -11,7 +11,7 @@
   const VARS = ['temperature_2m', 'apparent_temperature', 'dew_point_2m', 'weather_code', 'precipitation_probability',
     'precipitation', 'snowfall', 'wind_speed_10m', 'wind_gusts_10m', 'visibility'];
   const DAYS = 7, BATCH = 200;
-  const FRESH = 60 * 60 * 1000, USABLE = 24 * 60 * 60 * 1000, PER_MIN = 450;
+  const FRESH = 60 * 60 * 1000, FRESH_MAP = 3 * FRESH, USABLE = 24 * 60 * 60 * 1000, PER_MIN = 450;
   const mem = new Map(), inflight = new Map();
   const st = { limited: null, onUpdate: null };
 
@@ -71,7 +71,7 @@
 
   function limitError(kind) {
     const e = new Error(kind === 'daily'
-      ? L('Ücretsiz hava servisinin bu ağ için günlük sınırı doldu. Kayıtlı veriler gösteriliyor; farklı bir ağ (Wi‑Fi / mobil veri) deneyebilirsiniz.')
+      ? L('Hava servisinin bu ağ için günlük sınırı doldu. Başka bir ağda (Wi‑Fi / mobil veri) ya da daha sonra tekrar dene.')
       : L('Hava servisi şu an yoğun, biraz sonra tekrar deneyin.'));
     e.limit = kind; return e;
   }
@@ -177,7 +177,7 @@
     catch (err) {
       if (points.length > MET_MAX || navigator.onLine === false || err.limit === 'minute') throw err;
       try { const r = await metRequest(points); st.source = 'met'; return r; }
-      catch (e2) { throw err; }
+      catch (e2) { st.source = null; throw err; }
     }
   }
 
@@ -198,19 +198,19 @@
 
   /**
    * points: [{id, lat, lon}] -> Map(id -> kayıt). Eski (24 saate kadar) kayıt varsa hemen döner ve arka planda yeniler;
-   * yenileme bitince st.onUpdate() çağrılır.
+   * yenileme bitince st.onUpdate() çağrılır. fresh: kaydın yenilenmeden kullanılacağı süre (ms).
    */
-  async function load(points) {
+  async function load(points, fresh = FRESH) {
     const out = new Map(), need = [], stale = [], wait = [];
     const uniq = new Map(points.map((p) => [p.id, p]));
-    const missing = [...uniq.values()].filter((p) => age(mem.get(p.id)) >= FRESH);
+    const missing = [...uniq.values()].filter((p) => age(mem.get(p.id)) >= fresh);
     if (missing.length) {
       const got = await idbGet(missing.map((p) => p.id));
       missing.forEach((p) => { const e = got[p.id]; if (e && age(e) < age(mem.get(p.id))) mem.set(p.id, e); });
     }
     for (const p of uniq.values()) {
       const e = mem.get(p.id), a = age(e);
-      if (a < FRESH) out.set(p.id, e);
+      if (a < fresh) out.set(p.id, e);
       else if (inflight.has(p.id)) { if (a < USABLE) out.set(p.id, e); else wait.push(p); }
       else if (a < USABLE) { out.set(p.id, e); stale.push(p); }
       else need.push(p);
@@ -233,8 +233,11 @@
 
   /* Rakım (Open-Meteo Elevation API, 90 m DEM): rota noktaları için, 100 nokta/istek, bellekte saklanır */
   const ELEV = 'https://api.open-meteo.com/v1/elevation', elevMem = new Map();
+  let elevP = null; // rakım değişmez: cihazda kalıcı saklanır, aynı yol için yeniden sorulmaz
   const ekey = (p) => p.lat.toFixed(3) + ',' + p.lon.toFixed(3);
   async function elevation(pts) {
+    if (!elevP) elevP = idbGet(['elev']).then((o) => { if (o.elev) o.elev.m.forEach((v, k) => elevMem.set(k, v)); });
+    await elevP;
     const need = [...new Set(pts.map(ekey))].filter((k) => !elevMem.has(k));
     for (let i = 0; i < need.length; i += 100) {
       const ch = need.slice(i, i + 100);
@@ -245,6 +248,7 @@
         ch.forEach((k, n) => { const e = j.elevation[n]; if (Number.isFinite(e)) elevMem.set(k, e); });
       } catch (e) { break; }
     }
+    if (need.length) idbPut([['elev', { fetched: Infinity, m: new Map([...elevMem].slice(-8000)) }]]);
     return pts.map((p) => (elevMem.has(ekey(p)) ? elevMem.get(ekey(p)) : null));
   }
 
@@ -266,5 +270,5 @@
   const tzOf = (id) => { const e = mem.get(id); return (e && e.tz) || null; };
   const lastUpdate = (ids) => { let m = 0; ids.forEach((id) => { const e = mem.get(id); if (e && e.fetched > m) m = e.fetched; }); return m; };
 
-  window.WX = { load, at, elevation, metToEntry, metCode, mem, DAYS, st, lastUpdate, FRESH, tzOf };
+  window.WX = { load, at, elevation, metToEntry, metCode, mem, DAYS, st, lastUpdate, FRESH, FRESH_MAP, tzOf };
 })();

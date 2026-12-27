@@ -144,7 +144,7 @@
       if (v) elevAdjust(v, p.elev, e && e.elev);
       if (v && U.glare(p.lat, p.lon, eta, p.brg, v.weather_code)) v.glare = true;
       const rk = U.risk(v);
-      return Object.assign({}, p, { eta, v, rk, tz: (e && e.tz) || p.tz || null });
+      return Object.assign({}, p, { eta, v, rk, nodata: !e, tz: (e && e.tz) || p.tz || null });
     });
   }
   /* Rakım düzeltmesi: hava, ilçe merkezinin (model hücresinin) rakımı için gelir. Yol 150 m'den fazla yüksekse
@@ -217,6 +217,34 @@
     if (!best || best.sc > cur * 0.7) return null;
     return { at, sec: rows[at].sec, ad: rows[at].ad, min: best.min, gain: 1 - best.sc / cur, worst: best.worst };
   }
+  /** En iyi kalkışı seçer. cur: seçili kalkışın puanı ({sc, worst, missing}).
+   *  Önce en kötü bölümün seviyesi, sonra toplam puan: yıldız hiçbir zaman seçiliden daha riskli bir saate konmaz.
+   *  why: 'less' (risk belirgin az) · 'level' (en kötü bölüm hafifler) · 'nodata' (seçili saatte tahmin eksik) · null (seçili zaten iyi) */
+  function pickBest(scanned, cur) {
+    if (!scanned.length) return null;
+    const least = Math.min(...scanned.map((x) => x.missing));
+    let best = null;
+    scanned.forEach((x) => { if (x.missing === least && (!best || x.worst < best.worst || (x.worst === best.worst && x.sc < best.sc - 1e-9))) best = x; });
+    const why = cur.missing > least ? 'nodata' : best.worst <= cur.worst && cur.sc > 0 && best.sc < cur.sc * 0.7 ? 'less' : best.worst < cur.worst ? 'level' : null;
+    return { best, why };
+  }
+  /* Satırın uyarıları: aynı türden (simge) yalnız en ağırı kalır ("Don…" ile "Kırağı…" yan yana yazılmaz) */
+  function addReasons(g, r) {
+    r.rk.reasons.forEach((x) => { const k = g.rs.findIndex((y) => y.ic === x.ic); if (k < 0) g.rs.push(x); else if (x.l > g.rs[k].l) g.rs[k] = x; });
+    g.rs.sort((a, b) => b.l - a.l); g.reasons = g.rs.map((x) => x.why);
+  }
+  /** Art arda gelen ve havası aynı olan (aynı risk, aynı uyarı türleri, aynı yağış türü) satırları tek bölümde topla.
+   *  Başlangıç, varış, ara durak ve mola (solo) satırları ayrı kalır; 3 satırdan kısa bölümler toplanmaz. */
+  function stretches(gs, solo = () => false) {
+    const dry = (r) => (!r.v ? 'yok' : ['clear', 'part', 'cloud'].includes(r.w && r.w.k) ? 'kuru' : (r.w && r.w.k) || '');
+    const key = (g) => g.lvl + '|' + g.rs.map((x) => x.ic + x.l).sort().join() + '|' + dry(g.rep);
+    const out = [];
+    gs.forEach((g) => {
+      const alone = g.end || solo(g), s = out[out.length - 1], k = key(g);
+      if (s && !alone && !s.alone && s.key === k) s.gs.push(g); else out.push({ key: k, alone, gs: [g] });
+    });
+    return out.flatMap((s) => (s.gs.length >= 3 ? [s] : s.gs.map((g) => ({ key: s.key, alone: s.alone, gs: [g] }))));
+  }
   /** Aynı ilçede art arda gelen noktaları tek satırda topla */
   function groups(rows) {
     const out = [];
@@ -224,9 +252,10 @@
       const g = out[out.length - 1], first = i === 0, last = i === rows.length - 1;
       if (g && !first && !last && r.stop == null && !g.end && g.key === r.il + '|' + r.ad) {
         g.idx.push(i); g.t1 = r.eta; if (r.rk.lvl > g.lvl) { g.lvl = r.rk.lvl; g.rep = r; }
-        r.rk.reasons.forEach((x) => { if (!g.reasons.includes(x.why)) g.reasons.push(x.why); });
+        addReasons(g, r);
       } else {
-        out.push({ key: r.il + '|' + r.ad, idx: [i], rep: r, t0: r.eta, t1: r.eta, lvl: r.rk.lvl, reasons: r.rk.reasons.map((x) => x.why), end: first || last || r.stop != null });
+        const ng = { key: r.il + '|' + r.ad, idx: [i], rep: r, t0: r.eta, t1: r.eta, lvl: r.rk.lvl, rs: [], reasons: [], end: first || last || r.stop != null };
+        addReasons(ng, r); out.push(ng);
       }
     });
     return out;
@@ -245,5 +274,5 @@
     return bands.sort((a, b) => b.lvl - a.lvl || b.n - a.n || a.t0 - b.t0);
   }
 
-  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, progress, elevAdjust, profile, groups, warnings, decode, bearing };
+  window.ROUTE = { getRoute, getRoutes, sample, whereIs, nearestIlce, addAreas, addPoints, evaluate, score, scan, planBreak, progress, elevAdjust, profile, pickBest, groups, stretches, warnings, decode, bearing };
 })();

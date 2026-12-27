@@ -40,6 +40,12 @@
 - [x] **Bildirimler ve widget:** Kayıtlı rotaya günlük hatırlatıcı (kalkıştan 30 dk önce, @capacitor/local-notifications; metin uygulama açıldıkça güncellenir); Android ana ekran widget'ı son rotanın özetini gösterir (RouteWidget).
 - [x] **Yağmur bildirimi:** Konuma göre arka plan kontrolü (RainJob + RainAlert, kurallar RainLogic); Ayarlar'da aç/kapa ve 1/3/6 saat önceden.
 
+## Yayın öncesi UX düzeltmeleri (1.6.0)
+- [x] Tahmin ya da veri yokken "risk yok" / "Uygun" denmez; rota alınamazsa formda kalıcı açıklama ve Tekrar dene.
+- [x] En iyi kalkış yıldızı ve metni aynı saati anlatır (`ROUTE.pickBest`).
+- [x] Sonuçta önce uyarılar; aynı havalı bölümler tek satır (`ROUTE.stretches`); "ertesi gün"; Yoldayım açıklaması; Renkler düğmesi.
+- [x] Kota (sunucusuz): Keşfet verisi 3 saat taze sayılır, komşu ülkelerden daha az nokta sorulur, rakım cihazda saklanır.
+
 ## Ertelendi
 - Yeni ülke paketleri (ör. Almanya): vazgeçildi. TR, BG, GR, GE çizimleri kalır; diğer tüm ülkelerde hava, haritadaki şehir/kasaba noktalarıyla (dosyasız mod) gösterilir.
 - Google Play ve App Store yayın süreci (AAB, mağaza kayıtları); zamanı gelince bakılacak.

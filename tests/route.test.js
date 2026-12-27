@@ -147,3 +147,33 @@ test('progress: rota üzerindeki konumdan geçen süre ve rotaya uzaklık', () =
   const q = ROUTE.progress(s, 30.8, 39.1);
   assert.ok(q.sec > 2800 && q.off > 10);
 });
+
+test('pickBest: yıldız seçiliden riskli saate konmaz, eksik tahminli saat kazanamaz', () => {
+  const x = (dep, sc, worst, missing = 0) => ({ dep, sc, worst, missing });
+  const cur = x(0, 4, 2);
+  assert.deepEqual([ROUTE.pickBest([cur, x(1, 3.5, 1)], cur)].map((p) => [p.best.dep, p.why])[0], [1, 'level'], 'puan yakın ama en kötü bölüm hafifliyor');
+  assert.equal(ROUTE.pickBest([cur, x(1, 1, 3)], cur).why, null, 'toplamı düşük ama tehlikeli bölümlü saat önerilmez');
+  assert.equal(ROUTE.pickBest([cur, x(1, 1, 2)], cur).why, 'less');
+  assert.equal(ROUTE.pickBest([cur, x(1, 3.8, 2)], cur).why, null);
+  assert.equal(ROUTE.pickBest([cur, x(1, 0, 0, 5)], cur).best.dep, 0, 'tahmini eksik saat');
+  assert.equal(ROUTE.pickBest([x(1, 2, 1)], x(9, 0, 0, 20)).why, 'nodata');
+  assert.equal(ROUTE.pickBest([], cur), null);
+});
+
+test('evaluate: tahmin dışı saat ile hiç gelmeyen veri ayrılır', () => {
+  const s = flatRoute(), wx = new Map(s.pts.slice(1).map((p) => [p.id, series()]));
+  const rows = ROUTE.evaluate(s, wx, T0 + 30 * 24 * H);
+  assert.equal(ROUTE.score(rows).missing, rows.length);
+  assert.deepEqual([rows[0].nodata, rows[1].nodata], [true, false]);
+});
+
+test('stretches: aynı havalı yerler toplanır, uçlar ve duraklar ayrı kalır', () => {
+  const s = flatRoute(12), wx = new Map(s.pts.map((p) => [p.id, series({ temp: -5 })]));
+  s.pts[6].stop = 0;
+  const gs = ROUTE.groups(ROUTE.evaluate(s, wx, T0 + 10 * H));
+  assert.deepEqual(ROUTE.stretches(gs).map((x) => x.gs.length), [1, 5, 1, 4, 1]);
+  assert.deepEqual(ROUTE.stretches(gs, (g) => g.idx.includes(2)).map((x) => x.gs.length), [1, 1, 1, 3, 1, 4, 1]);
+  assert.equal(ROUTE.stretches(gs).flatMap((x) => x.gs).length, gs.length, 'hiçbir yer kaybolmaz');
+  wx.set('p3', series({ temp: -5, gust: 80 }));
+  assert.deepEqual(ROUTE.stretches(ROUTE.groups(ROUTE.evaluate(s, wx, T0 + 10 * H))).map((x) => x.gs.length), [1, 1, 1, 1, 1, 1, 1, 4, 1]);
+});
